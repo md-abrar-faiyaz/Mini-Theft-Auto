@@ -1,0 +1,112 @@
+import os
+os.environ['PYOPENGL_PLATFORM'] = 'glx'
+
+from OpenGL.GL import *
+from OpenGL.GLUT import *
+from OpenGL.GLU import *
+import math
+
+from config import STATE, WIN_W, WIN_H, FOV_Y
+from world_map import init_map, draw_map
+from npc import init_entities, update_entities, draw_entities
+from player_combat import (
+    CROSSHAIR, handle_combat_key, handle_shoot,
+    update_player_and_bullets, draw_player_and_bullets
+)
+from vehicle_cam_cheat import (
+    handle_vehicle_cam_key, handle_map_teleport,
+    control_active_vehicle, update_vehicles,
+    draw_vehicles, get_camera_vectors, handle_free_cam_input,
+    handle_free_cam_special
+)
+
+def draw_text(x, y, text, font=GLUT_BITMAP_HELVETICA_18):
+    glColor3f(1, 1, 1)
+    glMatrixMode(GL_PROJECTION)
+    glPushMatrix()
+    glLoadIdentity()
+    gluOrtho2D(0, WIN_W, 0, WIN_H)
+
+    glMatrixMode(GL_MODELVIEW)
+    glPushMatrix()
+    glLoadIdentity()
+
+    glRasterPos2f(x, y)
+    for ch in text:
+        glutBitmapCharacter(font, ord(ch))
+
+    glPopMatrix()
+    glMatrixMode(GL_PROJECTION)
+    glPopMatrix()
+    glMatrixMode(GL_MODELVIEW)
+
+def keyboardListener(key, x, y):
+    if handle_free_cam_input(key):
+        return
+    handle_combat_key(key)
+    handle_vehicle_cam_key(key)
+
+
+def specialKeyListener(key, x, y):
+    handle_free_cam_input(key)
+    handle_free_cam_special(key)
+    # Optional camera/debug adjustments
+    pass
+
+def mouseListener(button, state, x, y):
+    if button == GLUT_LEFT_BUTTON and state == GLUT_DOWN:
+        if STATE["cam_mode"] == "MAP":
+            handle_map_teleport(x, y)
+        else:
+            handle_shoot(x, y)
+
+def idle():
+    if not STATE["game_over"]:
+        update_vehicles()
+        update_player_and_bullets()
+        update_entities()
+    glutPostRedisplay()
+
+def showScreen():
+    glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT)
+    glLoadIdentity()
+    glViewport(0, 0, WIN_W, WIN_H)
+
+    glMatrixMode(GL_PROJECTION)
+    glLoadIdentity()
+    gluPerspective(FOV_Y, 1.25, 0.5, 8000)
+    glMatrixMode(GL_MODELVIEW)
+    glLoadIdentity()
+
+    cam_pos, look_at = get_camera_vectors()
+    gluLookAt(*cam_pos, 
+              *look_at, 
+              0, 0, 1)
+
+    draw_map(cam_pos)
+    draw_vehicles()
+    draw_entities()
+    draw_player_and_bullets()
+
+    draw_text(10, 770, f"HP: {STATE['hp']} | Mode: {STATE['vehicle_mode']} | Cam: {STATE['cam_mode']}")
+    glutSwapBuffers()
+
+def main():
+    glutInit()
+    glutInitDisplayMode(GLUT_DOUBLE | GLUT_RGB | GLUT_DEPTH)
+    glutInitWindowSize(WIN_W, WIN_H)
+    glutInitWindowPosition(0, 0)
+    glutCreateWindow(b"Mini Theft Auto (MTA)")
+
+    init_map()
+    init_entities()
+
+    glutDisplayFunc(showScreen)
+    glutKeyboardFunc(keyboardListener)
+    glutSpecialFunc(specialKeyListener)
+    glutMouseFunc(mouseListener)
+    glutIdleFunc(idle)
+    glutMainLoop()
+
+if __name__ == "__main__":
+    main()
