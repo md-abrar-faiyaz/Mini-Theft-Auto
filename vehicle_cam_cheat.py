@@ -21,7 +21,7 @@ def handle_free_cam_input(key):
     if STATE["cam_mode"] != "FREE":
         return False
 
-    speed = 60.0        # Fast fly speed for a 5500 x 3000 map
+    speed = 30.0       # Fast fly speed for a 5500 x 3000 map
     turn_speed = 5.0
     rad = math.radians(free_cam_yaw)
 
@@ -40,9 +40,9 @@ def handle_free_cam_input(key):
         free_cam_yaw -= turn_speed
 
     # Fly Up / Down (Altitude)
-    elif key == b'q':
+    elif key == b'k':
         free_cam_pos[2] += speed
-    elif key == b'e':
+    elif key == b'l':
         free_cam_pos[2] = max(10.0, free_cam_pos[2] - speed)
 
     return True

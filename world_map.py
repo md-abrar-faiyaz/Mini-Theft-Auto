@@ -3,6 +3,7 @@ from OpenGL.GLUT import *
 from OpenGL.GLU import *
 from config import STATE
 from vehicle_cam_cheat import free_cam_pos
+import random as rd
 
 map_width = 5500
 map_height = 3902
@@ -22,6 +23,7 @@ def is_water(x, y):
 def draw_map(cam_pos):
     # TODO (Member 01): Draw sky, ocean, island, river, bridges, Grove St, buildings, airport, trees
     # Placeholder ground quad so the template runs immediately:
+    draw_sky_dome(free_cam_pos)
     draw_water()
     # draw_land()
     vehicle_mode = STATE["vehicle_mode"]
@@ -51,7 +53,7 @@ def draw_map(cam_pos):
         draw_road(left_x-900, top_y+550, left_x-3800, top_y+575, False, True)
         draw_road(left_x-900, top_y+1545, left_x-3800, top_y+1570, False, True)
 
-        draw_fence(left_x-950, top_y+550+25, left_x-1400, top_y+1000-25, True)
+        # draw_fence(left_x-950, top_y+550+25, left_x-1400, top_y+1000-25, True)
         x = left_x-950
         for i in range(6):
             if i != 0:
@@ -62,9 +64,12 @@ def draw_map(cam_pos):
                 x += 100
             draw_fence(x, top_y+550+25, x-450, top_y+1000-25, True)
 
+        draw_car(left_x-1200, top_y+1025)
+        draw_house(left_x-950-((450/4)*3), top_y+550+25+(400*3/4))
+
 def draw_water():
     glBegin(GL_QUADS)
-    glColor3f(102/255, 1, 1)
+    glColor3f(89/255, 153/255, 188/255)
     glVertex3f(left_x, top_y, 0)
     glVertex3f(left_x, bot_y, 0)
     glVertex3f(right_x, bot_y, 0)
@@ -149,21 +154,21 @@ def draw_road(x_left, y_top, x_right, y_bot, horizontal, walkway=False):
     if horizontal:
         x = x_left
         y = (y_top + y_bot) / 2
-        while x-40 > x_right:
+        while x-20 > x_right:
             glBegin(GL_LINES)
             glColor3f(1, 1, 1)
             glVertex3f(x, y, 50.1)
-            glVertex3f(x-40, y, 50.1)
+            glVertex3f(x-20, y, 50.1)
             glEnd()
             x -= 100
     else:
         x = (x_left + x_right) / 2
         y = y_top
-        while y+40 < y_bot:
+        while y+20 < y_bot:
             glBegin(GL_LINES)
             glColor3f(1, 1, 1)
             glVertex3f(x, y, 50.1)
-            glVertex3f(x, y+40, 50.1)
+            glVertex3f(x, y+20, 50.1)
             glEnd()
             y += 100
 
@@ -185,4 +190,71 @@ def draw_fence(left, top, right, bot, horizontal):
         glVertex3f(x, top, 50.1)
         glVertex3f(x, bot+25, 50.1)
         glVertex3f(x, bot+25, 60)
-        glEnd()      
+        glEnd()    
+
+color = (rd.uniform(0,1), rd.uniform(0,1), rd.uniform(0,1))
+color1 = (rd.uniform(0,1), rd.uniform(0,1), rd.uniform(0,1))
+
+def draw_car(x, y):
+    glColor3f(0, 0, 0)
+    glPushMatrix()
+    glTranslatef(x, y+13.5, 50.1)
+    glTranslatef(8, -4, 2)
+    gluSphere(gluNewQuadric(), 2, 10, 10)
+    # gluCylinder(gluNewQuadric(), 4, 4, 2, 10, 10)
+    glTranslatef(0, 8, 0)
+    gluSphere(gluNewQuadric(), 2, 10, 10)
+    glTranslatef(-16, 0, 0)
+    gluSphere(gluNewQuadric(), 2, 10, 10)
+    glTranslatef(0, -8, 0)
+    gluSphere(gluNewQuadric(), 2, 10, 10)
+    glTranslatef(8, 4, 2)
+    glTranslatef(0, 0, 2)
+    glScalef(8, 2.5, 1)
+    glColor3f(color[0], color[1], color[2])
+    glutSolidCube(4)
+    glScalef(1/8, 1/2.5, 1)
+    glTranslatef(0, 0, 4)
+    glScalef(4, 2.5, 1)
+    glColor3f(*color)
+    glutSolidCube(4)
+    glPopMatrix()
+
+
+def draw_house(x, y):
+    glPushMatrix()
+    glTranslatef(x, y, 50.1)
+    glTranslatef(450/8, 23, 15) 
+    glScalef(1.25, 4, 1) # x = (30*1.25/2) + (x+56.25), y = (30*4/2) + (y+23)
+    glColor3f(*color1)
+    glutSolidCube(30)
+    glScalef(1/1.25, 1/4, 1)
+    glTranslatef(-450/6, 775/12-23, 0) # x = x -18.75, y = y + 64.58
+    glScalef(4, 1.25, 1) # x = -18.75 - 60 = -78.75, y = 64.58 + 18.75 = 83.33
+    glutSolidCube(30) 
+    glPopMatrix()
+
+    glBegin(GL_QUADS)
+    glColor3f(0.6, 0.2, 0.9)
+    glVertex3f(x+75, y+64.58, 50.1+45)
+    glVertex3f(x+75, y+83.33, 50.1+30)
+    glVertex3f(x-78.75, y+83.33, 50.1+30)
+    glVertex3f(x-78.75, y+64.58, 50.1+45)
+    glEnd()
+
+    glBegin(GL_QUADS)
+    glColor3f(0.6, 0.2, 0.9)
+    glVertex3f(x+75, y+64.58, 50.1+45)
+    glVertex3f(x+75, y+45.83, 50.1+30)
+    glVertex3f(x-78.75, y+45.83, 50.1+30)
+    glVertex3f(x-78.75, y+64.58, 50.1+45)
+    glEnd()
+
+def draw_sky_dome(cam_pos):
+    cx, cy, _ = cam_pos
+    
+    glPushMatrix()
+    glTranslatef(cx, cy, 0)              # Follow camera horizontally
+    glColor3f(76/255, 199/255, 255/255)          # Clear Los Santos sky blue
+    gluSphere(gluNewQuadric(), 6500, 16, 12)
+    glPopMatrix()
