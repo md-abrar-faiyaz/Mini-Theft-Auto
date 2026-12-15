@@ -4,6 +4,7 @@ from OpenGL.GLU import *
 from config import STATE
 from vehicle_cam_cheat import free_cam_pos
 import random as rd
+import math
 
 map_width = 5500
 map_height = 3902
@@ -52,6 +53,8 @@ def draw_map(cam_pos):
 
         draw_road(left_x-900, top_y+550, left_x-3800, top_y+575, False, True)
         draw_road(left_x-900, top_y+1545, left_x-3800, top_y+1570, False, True)
+        # glLineWidth(6)
+        
 
         # draw_fence(left_x-950, top_y+550+25, left_x-1400, top_y+1000-25, True)
         x = left_x-950
@@ -62,10 +65,38 @@ def draw_map(cam_pos):
                 continue
             if i == 5:
                 x += 100
-            draw_fence(x, top_y+550+25, x-450, top_y+1000-25, True)
+            # draw_fence(x, top_y+550+25, x-450, top_y+1000-25, True)
+            draw_living_house(x - 225, top_y + 775)
 
-        draw_car(left_x-1200, top_y+1025)
-        draw_house(left_x-950-((450/4)*3), top_y+550+25+(400*3/4))
+        # draw_car(left_x-1200, top_y+1025)
+        # draw_house(left_x-950-((450/4)*3), top_y+550+25+(400*3/4))
+        draw_jeep(left_x - 1200, top_y + 1012.5, angle=0, body_color=(0.24, 0.36, 0.20))
+        mid_split_x = left_x - 2425   # Exact midpoint of the 950-unit gap (475 units each)
+        draw_grove_street(left_x - 1950, top_y + 575, mid_split_x, top_y + 1000)
+        draw_green_park(mid_split_x, top_y + 575, left_x - 2900, top_y + 1000)
+        
+        draw_walk_way(left_x-950, top_y+990, left_x-3800, top_y+1000)
+        draw_walk_way(left_x-950, top_y+1050, left_x-3800, top_y+1060)
+        # 2. Vertical Road 1 (x: left_x-900 to left_x-950, y: top_y+550 to top_y+1570)
+        draw_walk_way(left_x-890, top_y+550, left_x-900, top_y+1570)   # East side
+        draw_walk_way(left_x-950, top_y+550, left_x-960, top_y+1570)   # West side
+
+        # 3. Vertical Road 2 (x: left_x-1400 to left_x-1450, y: top_y+550 to top_y+1570)
+        draw_walk_way(left_x-1390, top_y+550, left_x-1400, top_y+1570) # East side
+        draw_walk_way(left_x-1450, top_y+550, left_x-1460, top_y+1570) # West side
+
+        # 4. Vertical Road 3 - Lower Section (x: left_x-1900 to left_x-1950, y: top_y+1050 to top_y+1570)
+        draw_walk_way(left_x-1890, top_y+1050, left_x-1900, top_y+1570) # East side
+        draw_walk_way(left_x-1950, top_y+1050, left_x-1960, top_y+1570) # West side
+
+        # 5. Vertical Road 4 (x: left_x-2900 to left_x-2950, y: top_y+550 to top_y+1570)
+        draw_walk_way(left_x-2890, top_y+550, left_x-2900, top_y+1570) # East side
+        draw_walk_way(left_x-2950, top_y+550, left_x-2960, top_y+1570) # West side
+
+        # 6. Vertical Road 5 - West Edge (x: left_x-3800 to left_x-3850, y: top_y+550 to top_y+1570)
+        draw_walk_way(left_x-3790, top_y+550, left_x-3800, top_y+1570) # East side
+        draw_walk_way(left_x-3850, top_y+550, left_x-3860, top_y+1570)
+        
 
 def draw_water():
     glBegin(GL_QUADS)
@@ -74,6 +105,15 @@ def draw_water():
     glVertex3f(left_x, bot_y, 0)
     glVertex3f(right_x, bot_y, 0)
     glVertex3f(right_x, top_y, 0)
+    glEnd()
+
+def draw_walk_way(x1, y1, x2, y2):
+    glBegin(GL_QUADS)
+    glColor3f(172/255, 173/255, 168/255)
+    glVertex3f(x1, y1, 50.1)
+    glVertex3f(x1, y2, 50.1)
+    glVertex3f(x2, y2, 50.1)
+    glVertex3f(x2, y1, 50.1)
     glEnd()
 
 def draw_land():
@@ -89,7 +129,7 @@ def draw_land():
     # height = 1020
 
 def draw_land1():
-    glColor3f(119/255, 174/255, 18/255)
+    glColor3f(34/255, 41/255, 47/255)
     glPushMatrix()
     glTranslatef(0, top_y+510+550, 0)
     glScalef(44, 10.2, 1)
@@ -258,3 +298,610 @@ def draw_sky_dome(cam_pos):
     glColor3f(76/255, 199/255, 255/255)          # Clear Los Santos sky blue
     gluSphere(gluNewQuadric(), 6500, 16, 12)
     glPopMatrix()
+
+def draw_jeep(x, y, angle=0.0, body_color=(0.24, 0.36, 0.20)):
+    """
+    Draws a classic open-top Jeep centered at (x, y) on z = 50.1.
+    Dimensions: ~32 units long (X), ~15 units wide (Y), ~16 units tall (Z).
+    Fits cleanly inside a single 25-unit lane of a 50-unit two-way road.
+    """
+    quad = gluNewQuadric()
+
+    glPushMatrix()
+    glTranslatef(x, y, 50.1)
+    glRotatef(angle, 0, 0, 1)
+
+    # 1. Four Off-Road Tires + Rims (Radius = 3.5, total width across tires = 15.0)
+    wheel_positions = [
+        (10.0, -6.3),   # Front-left
+        (10.0,  6.3),   # Front-right
+        (-10.0, -6.3),  # Rear-left
+        (-10.0,  6.3),  # Rear-right
+    ]
+    for wx, wy in wheel_positions:
+        glPushMatrix()
+        glTranslatef(wx, wy, 3.5)
+        glRotatef(90, 1, 0, 0)
+        glTranslatef(0, 0, -1.2)
+        glColor3f(0.10, 0.10, 0.10)
+        gluCylinder(quad, 3.5, 3.5, 2.4, 12, 2)
+        glColor3f(0.75, 0.75, 0.78)
+        gluSphere(quad, 1.8, 8, 8)
+        glPopMatrix()
+
+    # 2. Lower Chassis / Tub (30 long x 13 wide x 4 tall)
+    glPushMatrix()
+    glTranslatef(0.0, 0.0, 5.8)
+    glScalef(30.0, 13.0, 4.0)
+    glColor3f(*body_color)
+    glutSolidCube(1.0)
+    glPopMatrix()
+
+    # 3. Front Engine Hood (+X side)
+    glPushMatrix()
+    glTranslatef(9.0, 0.0, 9.0)
+    glScalef(11.0, 12.2, 3.2)
+    glColor3f(body_color[0] * 0.92, body_color[1] * 0.92, body_color[2] * 0.92)
+    glutSolidCube(1.0)
+    glPopMatrix()
+
+    # 4. Open-Top Cargo Bed Walls & Rear Tailgate
+    for sy in (-5.5, 5.5):
+        glPushMatrix()
+        glTranslatef(-6.5, sy, 9.2)
+        glScalef(17.0, 1.8, 2.8)
+        glColor3f(*body_color)
+        glutSolidCube(1.0)
+        glPopMatrix()
+    glPushMatrix()
+    glTranslatef(-14.2, 0.0, 9.2)
+    glScalef(1.8, 12.8, 2.8)
+    glColor3f(*body_color)
+    glutSolidCube(1.0)
+    glPopMatrix()
+
+    # 5. Front Seats
+    glColor3f(0.22, 0.16, 0.12)
+    for sy in (-3.0, 3.0):
+        glPushMatrix()
+        glTranslatef(-1.5, sy, 8.6)
+        glScalef(4.2, 4.2, 2.8)
+        glutSolidCube(1.0)
+        glPopMatrix()
+
+    # 6. Windshield Frame + Glass
+    glPushMatrix()
+    glTranslatef(3.5, 0.0, 12.8)
+    glRotatef(-12, 0, 1, 0)
+    glScalef(1.0, 12.4, 5.0)
+    glColor3f(*body_color)
+    glutSolidCube(1.0)
+    glPopMatrix()
+
+    glPushMatrix()
+    glTranslatef(3.55, 0.0, 13.0)
+    glRotatef(-12, 0, 1, 0)
+    glScalef(1.1, 10.4, 3.5)
+    glColor3f(0.68, 0.88, 0.96)
+    glutSolidCube(1.0)
+    glPopMatrix()
+
+    # 7. Rear Roll Bar
+    glColor3f(0.15, 0.15, 0.15)
+    for ry in (-5.5, 5.5):
+        glPushMatrix()
+        glTranslatef(-8.5, ry, 10.2)
+        gluCylinder(quad, 0.55, 0.55, 5.5, 8, 1)
+        glPopMatrix()
+    glPushMatrix()
+    glTranslatef(-8.5, -5.5, 15.6)
+    glRotatef(-90, 1, 0, 0)
+    gluCylinder(quad, 0.55, 0.55, 11.0, 8, 1)
+    glPopMatrix()
+
+    # 8. Rear Spare Tire (-X)
+    glPushMatrix()
+    glTranslatef(-15.8, 0.0, 8.5)
+    glRotatef(90, 0, 1, 0)
+    glColor3f(0.10, 0.10, 0.10)
+    gluCylinder(quad, 3.2, 3.2, 2.0, 12, 2)
+    glColor3f(0.75, 0.75, 0.78)
+    gluSphere(quad, 1.6, 8, 8)
+    glPopMatrix()
+
+    # 9. Front Bumper, Headlights & Taillights
+    glPushMatrix()
+    glTranslatef(15.5, 0.0, 4.6)
+    glScalef(1.6, 13.8, 1.6)
+    glColor3f(0.20, 0.20, 0.22)
+    glutSolidCube(1.0)
+    glPopMatrix()
+
+    glColor3f(1.0, 0.95, 0.45)
+    for hy in (-4.0, 4.0):
+        glPushMatrix()
+        glTranslatef(14.6, hy, 8.6)
+        gluSphere(quad, 1.0, 8, 8)
+        glPopMatrix()
+
+    glColor3f(0.95, 0.15, 0.15)
+    for ty in (-4.5, 4.5):
+        glPushMatrix()
+        glTranslatef(-15.2, ty, 8.6)
+        glutSolidCube(1.3)
+        glPopMatrix()
+
+    glPopMatrix()
+
+def draw_living_house(x, y, wall_color=(0.94, 0.90, 0.82), wood_roof=(0.42, 0.23, 0.11)):
+    """
+    Draws a complete 450 x 400 residential lot centered at (x, y) on z = 50.1:
+    - Green grass lawn + stone walkway & driveway
+    - One-story living house with pitched wooden roof, porch, door & windows
+    - Attached 2-car garage with driveway
+    - Swimming pool with stone border & turquoise water
+    - Landscaped garden with flowerbeds & trees
+    """
+    quad = gluNewQuadric()
+    hw, hd = 220.0, 195.0   # Fits cleanly inside the 450 x 400 fenced plot
+
+    glPushMatrix()
+    glTranslatef(x, y, 50.1)
+
+    # ==========================================================
+    # 1. REALISTIC LOT PLANE (Green Lawn + Walkway & Driveway)
+    # ==========================================================
+    glBegin(GL_QUADS)
+    # Base Lawn (Rich natural grass green, z = 0.05)
+    glColor3f(0.24, 0.48, 0.18)
+    glVertex3f(-hw, -hd, 0.05); glVertex3f(hw, -hd, 0.05)
+    glVertex3f(hw, hd, 0.05);   glVertex3f(-hw, hd, 0.05)
+
+    # Lighter manicured front lawn patch (z = 0.08)
+    glColor3f(0.29, 0.55, 0.21)
+    glVertex3f(-20, 20, 0.08);  glVertex3f(205, 20, 0.08)
+    glVertex3f(205, 185, 0.08); glVertex3f(-20, 185, 0.08)
+
+    # Garage Concrete Driveway (leading from garage to bottom/road edge +Y, z = 0.15)
+    glColor3f(0.64, 0.63, 0.60)
+    glVertex3f(-175, 45, 0.15); glVertex3f(-85, 45, 0.15)
+    glVertex3f(-85, hd, 0.15);  glVertex3f(-175, hd, 0.15)
+
+    # Front Entrance Stone Walkway (connecting driveway to front porch, z = 0.15)
+    glColor3f(0.74, 0.71, 0.65)
+    glVertex3f(-85, 85, 0.15);  glVertex3f(25, 85, 0.15)
+    glVertex3f(25, 112, 0.15);  glVertex3f(-85, 112, 0.15)
+
+    # Side Walkway to Garden & Pool (z = 0.15)
+    glVertex3f(25, -110, 0.15); glVertex3f(48, -110, 0.15)
+    glVertex3f(48, 112, 0.15);  glVertex3f(25, 112, 0.15)
+    glEnd()
+
+    # ==========================================================
+    # 2. ONE-STORY LIVING HOUSE (Center-Left: x in [-75, 85], y in [-25, 85])
+    # ==========================================================
+    hx1, hx2 = -75.0, 85.0
+    hy1, hy2 = -25.0, 85.0
+    wall_h = 32.0
+    roof_peak = 50.0
+    hy_mid = (hy1 + hy2) / 2.0
+
+    # House Foundation / Porch Slab (z = 0.2)
+    glBegin(GL_QUADS)
+    glColor3f(0.55, 0.53, 0.50)
+    glVertex3f(hx1 - 4, hy1 - 4, 0.2);  glVertex3f(hx2 + 4, hy1 - 4, 0.2)
+    glVertex3f(hx2 + 4, hy2 + 12, 0.2); glVertex3f(hx1 - 4, hy2 + 12, 0.2)
+
+    # Four Exterior Walls
+    glColor3f(*wall_color)
+    # Front wall (+Y)
+    glVertex3f(hx1, hy2, 0.2);    glVertex3f(hx2, hy2, 0.2)
+    glVertex3f(hx2, hy2, wall_h); glVertex3f(hx1, hy2, wall_h)
+    # Back wall (-Y)
+    glVertex3f(hx1, hy1, 0.2);    glVertex3f(hx2, hy1, 0.2)
+    glVertex3f(hx2, hy1, wall_h); glVertex3f(hx1, hy1, wall_h)
+    # Left wall (-X)
+    glVertex3f(hx1, hy1, 0.2);    glVertex3f(hx1, hy2, 0.2)
+    glVertex3f(hx1, hy2, wall_h); glVertex3f(hx1, hy1, wall_h)
+    # Right wall (+X)
+    glVertex3f(hx2, hy1, 0.2);    glVertex3f(hx2, hy2, 0.2)
+    glVertex3f(hx2, hy2, wall_h); glVertex3f(hx2, hy1, wall_h)
+
+    # Front Wooden Door (offset +0.3 outside hy2)
+    glColor3f(0.35, 0.18, 0.07)
+    glVertex3f(-12, hy2 + 0.3, 0.2);  glVertex3f(12, hy2 + 0.3, 0.2)
+    glVertex3f(12, hy2 + 0.3, 21.0);  glVertex3f(-12, hy2 + 0.3, 21.0)
+
+    # Front & Back Glass Windows
+    glColor3f(0.62, 0.84, 0.95)
+    for wx in (-48.0, 48.0):
+        # Front windows
+        glVertex3f(wx - 14, hy2 + 0.3, 10.0); glVertex3f(wx + 14, hy2 + 0.3, 10.0)
+        glVertex3f(wx + 14, hy2 + 0.3, 23.0); glVertex3f(wx - 14, hy2 + 0.3, 23.0)
+        # Back windows facing pool
+        glVertex3f(wx - 14, hy1 - 0.3, 10.0); glVertex3f(wx + 14, hy1 - 0.3, 10.0)
+        glVertex3f(wx + 14, hy1 - 0.3, 23.0); glVertex3f(wx - 14, hy1 - 0.3, 23.0)
+
+    # Pitched Wooden Roof (with overhang)
+    ov = 8.0
+    glColor3f(*wood_roof)
+    # Front roof slope
+    glVertex3f(hx1 - ov, hy2 + ov, wall_h); glVertex3f(hx2 + ov, hy2 + ov, wall_h)
+    glVertex3f(hx2 + ov, hy_mid, roof_peak); glVertex3f(hx1 - ov, hy_mid, roof_peak)
+    # Back roof slope
+    glColor3f(wood_roof[0] * 0.88, wood_roof[1] * 0.88, wood_roof[2] * 0.88)
+    glVertex3f(hx1 - ov, hy1 - ov, wall_h); glVertex3f(hx2 + ov, hy1 - ov, wall_h)
+    glVertex3f(hx2 + ov, hy_mid, roof_peak); glVertex3f(hx1 - ov, hy_mid, roof_peak)
+    # Left & Right triangular gable ends (repeated apex vertex)
+    glColor3f(*wall_color)
+    glVertex3f(hx1, hy1, wall_h); glVertex3f(hx1, hy2, wall_h)
+    glVertex3f(hx1, hy_mid, roof_peak); glVertex3f(hx1, hy_mid, roof_peak)
+    glVertex3f(hx2, hy1, wall_h); glVertex3f(hx2, hy2, wall_h)
+    glVertex3f(hx2, hy_mid, roof_peak); glVertex3f(hx2, hy_mid, roof_peak)
+    glEnd()
+
+    # Wooden Roof Planks / Ridge Lines
+    glLineWidth(2)
+    glBegin(GL_LINES)
+    glColor3f(0.24, 0.12, 0.05)
+    glVertex3f(hx1 - ov, hy_mid, roof_peak + 0.2)
+    glVertex3f(hx2 + ov, hy_mid, roof_peak + 0.2)
+    for plank_x in range(int(hx1), int(hx2) + 1, 20):
+        glVertex3f(plank_x, hy2 + ov, wall_h + 0.2)
+        glVertex3f(plank_x, hy_mid, roof_peak + 0.2)
+        glVertex3f(plank_x, hy1 - ov, wall_h + 0.2)
+        glVertex3f(plank_x, hy_mid, roof_peak + 0.2)
+    glEnd()
+
+    # ==========================================================
+    # 3. ATTACHED GARAGE (Left Side: x in [-175, -75], y in [-15, 55])
+    # ==========================================================
+    gx1, gx2 = -175.0, -75.0
+    gy1, gy2 = -15.0, 55.0
+    gh = 26.0
+    g_peak = 36.0
+    gy_mid = (gy1 + gy2) / 2.0
+
+    glBegin(GL_QUADS)
+    glColor3f(wall_color[0] * 0.95, wall_color[1] * 0.95, wall_color[2] * 0.95)
+    # Front, Back, Left walls
+    glVertex3f(gx1, gy2, 0.2); glVertex3f(gx2, gy2, 0.2); glVertex3f(gx2, gy2, gh); glVertex3f(gx1, gy2, gh)
+    glVertex3f(gx1, gy1, 0.2); glVertex3f(gx2, gy1, 0.2); glVertex3f(gx2, gy1, gh); glVertex3f(gx1, gy1, gh)
+    glVertex3f(gx1, gy1, 0.2); glVertex3f(gx1, gy2, 0.2); glVertex3f(gx1, gy2, gh); glVertex3f(gx1, gy1, gh)
+
+    # Garage Shutter Door facing Driveway (+Y)
+    glColor3f(0.78, 0.78, 0.80)
+    glVertex3f(gx1 + 10, gy2 + 0.3, 0.2); glVertex3f(gx2 - 10, gy2 + 0.3, 0.2)
+    glVertex3f(gx2 - 10, gy2 + 0.3, 21.0); glVertex3f(gx1 + 10, gy2 + 0.3, 21.0)
+
+    # Garage Wooden Roof
+    glColor3f(*wood_roof)
+    glVertex3f(gx1 - 5, gy2 + 5, gh); glVertex3f(gx2, gy2 + 5, gh)
+    glVertex3f(gx2, gy_mid, g_peak);   glVertex3f(gx1 - 5, gy_mid, g_peak)
+    glVertex3f(gx1 - 5, gy1 - 5, gh); glVertex3f(gx2, gy1 - 5, gh)
+    glVertex3f(gx2, gy_mid, g_peak);   glVertex3f(gx1 - 5, gy_mid, g_peak)
+    # Left Gable
+    glColor3f(*wall_color)
+    glVertex3f(gx1, gy1, gh); glVertex3f(gx1, gy2, gh)
+    glVertex3f(gx1, gy_mid, g_peak); glVertex3f(gx1, gy_mid, g_peak)
+    glEnd()
+
+    # Horizontal ribs on Garage Door
+    glBegin(GL_LINES)
+    glColor3f(0.45, 0.45, 0.48)
+    for rz in (5.0, 10.0, 15.0, 19.0):
+        glVertex3f(gx1 + 10, gy2 + 0.5, rz)
+        glVertex3f(gx2 - 10, gy2 + 0.5, rz)
+    glEnd()
+
+    # ==========================================================
+    # 4. SWIMMING POOL (Back-Right Yard: x in [75, 195], y in [-165, -65])
+    # ==========================================================
+    px1, px2 = 75.0, 195.0
+    py1, py2 = -165.0, -65.0
+
+    glBegin(GL_QUADS)
+    # Stone Pool Deck Border (z = 0.22)
+    glColor3f(0.84, 0.81, 0.75)
+    glVertex3f(px1 - 12, py1 - 12, 0.22); glVertex3f(px2 + 12, py1 - 12, 0.22)
+    glVertex3f(px2 + 12, py2 + 12, 0.22); glVertex3f(px1 - 12, py2 + 12, 0.22)
+
+    # Pool Inner Rim (z = 0.28)
+    glColor3f(0.12, 0.45, 0.65)
+    glVertex3f(px1, py1, 0.28); glVertex3f(px2, py1, 0.28)
+    glVertex3f(px2, py2, 0.28); glVertex3f(px1, py2, 0.28)
+
+    # Clear Turquoise Pool Water (z = 0.35)
+    glColor3f(0.15, 0.80, 0.92)
+    glVertex3f(px1 + 4, py1 + 4, 0.35); glVertex3f(px2 - 4, py1 + 4, 0.35)
+    glVertex3f(px2 - 4, py2 - 4, 0.35); glVertex3f(px1 + 4, py2 - 4, 0.35)
+
+    # White Diving Board on Right Edge
+    glColor3f(0.95, 0.95, 0.95)
+    glVertex3f(px2 - 14, -120, 1.5); glVertex3f(px2 + 8, -120, 1.5)
+    glVertex3f(px2 + 8, -110, 1.5);  glVertex3f(px2 - 14, -110, 1.5)
+    glEnd()
+
+    # ==========================================================
+    # 5. LANDSCAPED GARDEN (Front-Right Yard: x in [75, 195], y in [30, 165])
+    # ==========================================================
+    glBegin(GL_QUADS)
+    # Dark Mulch Soil Flowerbed (z = 0.20)
+    glColor3f(0.32, 0.20, 0.11)
+    glVertex3f(80, 35, 0.20);  glVertex3f(190, 35, 0.20)
+    glVertex3f(190, 160, 0.20); glVertex3f(80, 160, 0.20)
+    glEnd()
+
+    # Colorful Garden Flowers (GL_POINTS)
+    glPointSize(6)
+    glBegin(GL_POINTS)
+    flower_colors = [(0.95, 0.20, 0.25), (0.98, 0.85, 0.15), (0.85, 0.30, 0.85), (1.0, 0.55, 0.15)]
+    idx = 0
+    for fx in range(92, 185, 22):
+        for fy in range(48, 155, 22):
+            glColor3f(*flower_colors[idx % len(flower_colors)])
+            glVertex3f(fx, fy, 1.2)
+            idx += 1
+    glEnd()
+
+    # Two Decorative Garden Trees & Front Hedges
+    for tx, ty in [(115, 65), (165, 130)]:
+        glPushMatrix()
+        glTranslatef(tx, ty, 0.2)
+        glColor3f(0.40, 0.24, 0.10)
+        gluCylinder(quad, 4.0, 2.8, 28.0, 8, 2)
+        glTranslatef(0, 0, 30.0)
+        glColor3f(0.14, 0.50, 0.18)
+        gluSphere(quad, 16.0, 10, 10)
+        glPopMatrix()
+
+    # Green Shrubs along front porch
+    glColor3f(0.16, 0.45, 0.16)
+    for bx in (-60, -32, 32, 60):
+        glPushMatrix()
+        glTranslatef(bx, hy2 + 6, 4.5)
+        gluSphere(quad, 5.5, 8, 8)
+        glPopMatrix()
+
+    glPopMatrix()
+
+
+def draw_grove_bungalow(x, y, angle, wall_rgb, roof_rgb):
+    """
+    Compact San Andreas-style Grove Street bungalow (~85 x 62, wall height 24).
+    Smaller than the 450 x 400 living house lots so 5 fit cleanly around the cul-de-sac.
+    """
+    hw, hd = 42.0, 31.0
+    wall_h = 24.0
+    roof_peak = 36.0
+    ov = 5.0
+
+    glPushMatrix()
+    glTranslatef(x, y, 50.25)
+    glRotatef(angle, 0, 0, 1)
+
+    glBegin(GL_QUADS)
+    # Walls
+    glColor3f(*wall_rgb)
+    glVertex3f(-hw, -hd, 0);      glVertex3f(hw, -hd, 0)
+    glVertex3f(hw, -hd, wall_h);  glVertex3f(-hw, -hd, wall_h)
+
+    glVertex3f(-hw, hd, 0);       glVertex3f(hw, hd, 0)
+    glVertex3f(hw, hd, wall_h);   glVertex3f(-hw, hd, wall_h)
+
+    glVertex3f(-hw, -hd, 0);      glVertex3f(-hw, hd, 0)
+    glVertex3f(-hw, hd, wall_h);  glVertex3f(-hw, -hd, wall_h)
+
+    glVertex3f(hw, -hd, 0);       glVertex3f(hw, hd, 0)
+    glVertex3f(hw, hd, wall_h);   glVertex3f(hw, -hd, wall_h)
+
+    # Front Door & Windows facing the cul-de-sac (+Y)
+    glColor3f(0.32, 0.16, 0.06)
+    glVertex3f(-7, hd + 0.3, 0);    glVertex3f(7, hd + 0.3, 0)
+    glVertex3f(7, hd + 0.3, 16);    glVertex3f(-7, hd + 0.3, 16)
+
+    glColor3f(0.65, 0.85, 0.95)
+    for wx in (-24.0, 24.0):
+        glVertex3f(wx - 8, hd + 0.3, 8);  glVertex3f(wx + 8, hd + 0.3, 8)
+        glVertex3f(wx + 8, hd + 0.3, 18); glVertex3f(wx - 8, hd + 0.3, 18)
+
+    # Pitched Wooden Roof
+    glColor3f(*roof_rgb)
+    glVertex3f(-hw - ov, hd + ov, wall_h); glVertex3f(hw + ov, hd + ov, wall_h)
+    glVertex3f(hw + ov, 0, roof_peak);     glVertex3f(-hw - ov, 0, roof_peak)
+
+    glColor3f(roof_rgb[0] * 0.85, roof_rgb[1] * 0.85, roof_rgb[2] * 0.85)
+    glVertex3f(-hw - ov, -hd - ov, wall_h); glVertex3f(hw + ov, -hd - ov, wall_h)
+    glVertex3f(hw + ov, 0, roof_peak);      glVertex3f(-hw - ov, 0, roof_peak)
+
+    # Left & Right Gable Triangles
+    glColor3f(*wall_rgb)
+    glVertex3f(-hw, -hd, wall_h); glVertex3f(-hw, hd, wall_h)
+    glVertex3f(-hw, 0, roof_peak); glVertex3f(-hw, 0, roof_peak)
+
+    glVertex3f(hw, -hd, wall_h);  glVertex3f(hw, hd, wall_h)
+    glVertex3f(hw, 0, roof_peak);  glVertex3f(hw, 0, roof_peak)
+    glEnd()
+
+    glPopMatrix()
+
+
+def draw_grove_street(x_east, y_top, x_west, y_bot):
+    """
+    Draws Grove Street inside [x_east .. x_west, y_top .. y_bot] (475 x 425):
+    - Neighborhood lawn & sidewalks
+    - Straight entry street from the horizontal road (y_bot) into the cul-de-sac circle
+    - 5 iconic Grove Street houses arranged around the cul-de-sac
+    """
+    quad = gluNewQuadric()
+    cx = (x_east + x_west) / 2.0      # Center X of Grove St block
+    cy = y_top + 190.0                # Center Y of cul-de-sac circle
+    radius = 108.0                    # Cul-de-sac road radius
+
+    glBegin(GL_QUADS)
+    # 1. Grove Street Neighborhood Grass Base (z = 50.12)
+    glColor3f(0.22, 0.45, 0.17)
+    glVertex3f(x_east, y_top, 50.12); glVertex3f(x_west, y_top, 50.12)
+    glVertex3f(x_west, y_bot, 50.12); glVertex3f(x_east, y_bot, 50.12)
+
+    # 2. Entry Road from Horizontal Road (y_bot) up to Cul-de-Sac (z = 50.18)
+    glColor3f(67/255, 82/255, 113/255)
+    glVertex3f(cx + 25, cy, 50.18);    glVertex3f(cx - 25, cy, 50.18)
+    glVertex3f(cx - 25, y_bot, 50.18); glVertex3f(cx + 25, y_bot, 50.18)
+
+    # Entry Sidewalks on both sides of the street (z = 50.20)
+    glColor3f(172/255, 173/255, 168/255)
+    glVertex3f(cx + 33, cy + 85, 50.20); glVertex3f(cx + 25, cy + 85, 50.20)
+    glVertex3f(cx + 25, y_bot, 50.20);   glVertex3f(cx + 33, y_bot, 50.20)
+
+    glVertex3f(cx - 25, cy + 85, 50.20); glVertex3f(cx - 33, cy + 85, 50.20)
+    glVertex3f(cx - 33, y_bot, 50.20);   glVertex3f(cx - 25, y_bot, 50.20)
+
+    # 3. Cul-de-Sac Sidewalk Ring (radius + 12, z = 50.16)
+    steps = 24
+    for i in range(steps):
+        a1 = 2.0 * math.pi * i / steps
+        a2 = 2.0 * math.pi * (i + 1) / steps
+        r_out = radius + 12.0
+        glColor3f(172/255, 173/255, 168/255)
+        glVertex3f(cx, cy, 50.16)
+        glVertex3f(cx + r_out * math.cos(a1), cy + r_out * math.sin(a1), 50.16)
+        glVertex3f(cx + r_out * math.cos(a2), cy + r_out * math.sin(a2), 50.16)
+        glVertex3f(cx, cy, 50.16)
+
+    # 4. Cul-de-Sac Asphalt Circle (z = 50.19)
+    for i in range(steps):
+        a1 = 2.0 * math.pi * i / steps
+        a2 = 2.0 * math.pi * (i + 1) / steps
+        glColor3f(67/255, 82/255, 113/255)
+        glVertex3f(cx, cy, 50.19)
+        glVertex3f(cx + radius * math.cos(a1), cy + radius * math.sin(a1), 50.19)
+        glVertex3f(cx + radius * math.cos(a2), cy + radius * math.sin(a2), 50.19)
+        glVertex3f(cx, cy, 50.19)
+
+    # 5. Green Health-Restore Pad in front of CJ's House (z = 50.24)
+    glColor3f(0.10, 0.88, 0.25)
+    glVertex3f(cx + 125, cy - 20, 50.24); glVertex3f(cx + 100, cy - 20, 50.24)
+    glVertex3f(cx + 100, cy + 5, 50.24);  glVertex3f(cx + 125, cy + 5, 50.24)
+    glEnd()
+
+    # Center dashed line on entry road
+    glLineWidth(2)
+    glBegin(GL_LINES)
+    glColor3f(1, 1, 1)
+    y_dash = cy + radius
+    while y_dash + 15 < y_bot:
+        glVertex3f(cx, y_dash, 50.22)
+        glVertex3f(cx, y_dash + 15, 50.22)
+        y_dash += 35
+    glEnd()
+
+    # 6. Five Iconic Grove Street Houses Around the Cul-de-Sac Circle
+    # House 1: CJ's House (East side, facing West toward circle)
+    draw_grove_bungalow(cx + 162, cy - 15,  90, (0.86, 0.78, 0.62), (0.42, 0.22, 0.12))
+    # House 2: Sweet's House (North-East side, facing South-West)
+    draw_grove_bungalow(cx + 115, cy - 128, 35, (0.78, 0.82, 0.84), (0.35, 0.20, 0.12))
+    # House 3: Top Center Cul-de-Sac House (North side, facing South)
+    draw_grove_bungalow(cx - 5,   cy - 155,  0, (0.88, 0.84, 0.74), (0.48, 0.25, 0.14))
+    # House 4: Ryder's House (North-West side, facing South-East)
+    draw_grove_bungalow(cx - 122, cy - 118, -40, (0.76, 0.72, 0.64), (0.36, 0.19, 0.10))
+    # House 5: West Corner House (West side, facing East toward circle)
+    draw_grove_bungalow(cx - 162, cy + 5,  -90, (0.82, 0.86, 0.78), (0.40, 0.22, 0.12))
+
+    # Grove Street Palm/Neighborhood Trees in yards
+    for tx, ty in [(cx + 175, cy + 85), (cx - 175, cy + 95), (cx + 185, cy - 110), (cx - 180, cy - 135)]:
+        glPushMatrix()
+        glTranslatef(tx, ty, 50.2)
+        glColor3f(0.42, 0.26, 0.12)
+        gluCylinder(quad, 3.5, 2.5, 34.0, 8, 2)
+        glTranslatef(0, 0, 36.0)
+        glColor3f(0.14, 0.52, 0.18)
+        gluSphere(quad, 15.0, 10, 10)
+        glPopMatrix()
+
+
+def draw_green_park(x_east, y_top, x_west, y_bot):
+    """
+    Draws a public Green Park inside [x_east .. x_west, y_top .. y_bot] (475 x 425),
+    matching the exact size of Grove Street right next to it.
+    """
+    quad = gluNewQuadric()
+    cx = (x_east + x_west) / 2.0
+    cy = (y_top + y_bot) / 2.0
+
+    glBegin(GL_QUADS)
+    # 1. Lush Park Grass Field (z = 50.12)
+    glColor3f(0.18, 0.54, 0.20)
+    glVertex3f(x_east, y_top, 50.12); glVertex3f(x_west, y_top, 50.12)
+    glVertex3f(x_west, y_bot, 50.12); glVertex3f(x_east, y_bot, 50.12)
+
+    # Inner Mowed Grass Lawn (z = 50.14)
+    glColor3f(0.24, 0.62, 0.24)
+    glVertex3f(x_east - 25, y_top + 25, 50.14); glVertex3f(x_west + 25, y_top + 25, 50.14)
+    glVertex3f(x_west + 25, y_bot - 25, 50.14); glVertex3f(x_east - 25, y_bot - 25, 50.14)
+
+    # 2. Park Stone Walking Paths (North-South & East-West Crosswalks, z = 50.18)
+    glColor3f(0.76, 0.74, 0.68)
+    # North-South path connecting top walkway to bottom horizontal road
+    glVertex3f(cx + 14, y_top, 50.18); glVertex3f(cx - 14, y_top, 50.18)
+    glVertex3f(cx - 14, y_bot, 50.18); glVertex3f(cx + 14, y_bot, 50.18)
+    # East-West path
+    glVertex3f(x_east, cy - 14, 50.18); glVertex3f(x_west, cy - 14, 50.18)
+    glVertex3f(x_west, cy + 14, 50.18); glVertex3f(x_east, cy + 14, 50.18)
+
+    # 3. Central Circular Plaza & Fountain Base (z = 50.20)
+    steps = 20
+    for i in range(steps):
+        a1 = 2.0 * math.pi * i / steps
+        a2 = 2.0 * math.pi * (i + 1) / steps
+        # Stone Plaza (radius 55)
+        glColor3f(0.80, 0.78, 0.72)
+        glVertex3f(cx, cy, 50.20)
+        glVertex3f(cx + 55 * math.cos(a1), cy + 55 * math.sin(a1), 50.20)
+        glVertex3f(cx + 55 * math.cos(a2), cy + 55 * math.sin(a2), 50.20)
+        glVertex3f(cx, cy, 50.20)
+        # Blue Fountain Water Basin (radius 26, z = 50.24)
+        glColor3f(0.18, 0.78, 0.94)
+        glVertex3f(cx, cy, 50.24)
+        glVertex3f(cx + 26 * math.cos(a1), cy + 26 * math.sin(a1), 50.24)
+        glVertex3f(cx + 26 * math.cos(a2), cy + 26 * math.sin(a2), 50.24)
+        glVertex3f(cx, cy, 50.24)
+
+    # 4. Wooden Park Benches around the Central Plaza (z = 52.0)
+    glColor3f(0.45, 0.25, 0.10)
+    for bx, by, bw, bd in [
+        (cx + 38, cy - 38, 18, 6),
+        (cx - 38, cy - 38, 18, 6),
+        (cx + 38, cy + 38, 18, 6),
+        (cx - 38, cy + 38, 18, 6),
+    ]:
+        glVertex3f(bx - bw/2, by - bd/2, 52.5); glVertex3f(bx + bw/2, by - bd/2, 52.5)
+        glVertex3f(bx + bw/2, by + bd/2, 52.5); glVertex3f(bx - bw/2, by + bd/2, 52.5)
+    glEnd()
+
+    # Central Fountain Tiered Pillar
+    glPushMatrix()
+    glTranslatef(cx, cy, 50.24)
+    glColor3f(0.86, 0.85, 0.82)
+    gluCylinder(quad, 6.0, 4.5, 16.0, 10, 2)
+    glTranslatef(0, 0, 16.0)
+    glColor3f(0.45, 0.88, 0.98)
+    gluSphere(quad, 7.5, 10, 10)
+    glPopMatrix()
+
+    # 5. Park Trees in the 4 Grass Quadrants
+    tree_spots = [
+        (x_east - 65,  y_top + 65),  (x_east - 155, y_top + 115),
+        (x_west + 65,  y_top + 65),  (x_west + 155, y_top + 115),
+        (x_east - 65,  y_bot - 65),  (x_east - 155, y_bot - 115),
+        (x_west + 65,  y_bot - 65),  (x_west + 155, y_bot - 115),
+    ]
+    for tx, ty in tree_spots:
+        glPushMatrix()
+        glTranslatef(tx, ty, 50.15)
+        glColor3f(0.40, 0.24, 0.10)
+        gluCylinder(quad, 4.5, 3.0, 32.0, 8, 2)
+        glTranslatef(0, 0, 35.0)
+        glColor3f(0.12, 0.48, 0.16)
+        gluSphere(quad, 18.0, 10, 10)
+        glPopMatrix()
