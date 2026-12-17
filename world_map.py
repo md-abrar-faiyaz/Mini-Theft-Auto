@@ -13,13 +13,205 @@ left_x = (map_width/2)
 top_y = -(map_height/2)
 bot_y = (map_height/2)
 
+# M2/start
+# Populate all map obstacle rectangles and bridges
 def init_map():
-    # TODO (Member 01): Precompute circle vertices, tree positions, and SOLID_BOXES
-    pass
+    STATE["buildings"].clear()
+    STATE["pools"].clear()
+    STATE["trees"].clear()
+    STATE["fountains"].clear()
+    STATE["props"].clear()
+    STATE["bridges"].clear()
 
+    # Bridges connecting upper and lower islands
+    STATE["bridges"].append((left_x - 1900.0, top_y + 1540.0, left_x - 1950.0, top_y + 2015.0))
+    STATE["bridges"].append((right_x + 1700.0, top_y + 1540.0, right_x + 1650.0, top_y + 2015.0))
+
+    # Living house lots (houses, garages, pools, garden trees, porch shrubs)
+    x = left_x - 950.0
+    for i in range(6):
+        if i != 0:
+            x += -500.0
+        if i == 2 or i == 3:
+            continue
+        if i == 5:
+            x += 100.0
+        hx, hy = x - 225.0, top_y + 775.0
+        STATE["buildings"].append((hx - 75.0, hy - 25.0, hx + 85.0, hy + 85.0))
+        STATE["buildings"].append((hx - 175.0, hy - 15.0, hx - 75.0, hy + 55.0))
+        STATE["pools"].append((hx + 75.0, hy - 165.0, hx + 195.0, hy - 65.0))
+        STATE["trees"].append((hx + 115.0, hy + 65.0, 8.0))
+        STATE["trees"].append((hx + 165.0, hy + 130.0, 8.0))
+        for bx in (-60.0, -32.0, 32.0, 60.0):
+            STATE["props"].append((hx + bx, hy + 91.0, 6.0))
+
+    # Grove Street bungalows and trees
+    mid_split_x = left_x - 2425.0
+    gs_e, gs_w = left_x - 1960.0, mid_split_x
+    gs_top = top_y + 575.0
+    gcx = (gs_e + gs_w) / 2.0
+    gcy = gs_top + 190.0
+    for bx, by, hw, hd in [
+        (gcx + 162.0, gcy - 15.0, 31.0, 42.0),
+        (gcx + 115.0, gcy - 128.0, 38.0, 38.0),
+        (gcx - 5.0, gcy - 155.0, 42.0, 31.0),
+        (gcx - 122.0, gcy - 118.0, 38.0, 38.0),
+        (gcx - 162.0, gcy + 5.0, 31.0, 42.0),
+    ]:
+        STATE["buildings"].append((bx - hw, by - hd, bx + hw, by + hd))
+    for tx, ty in [
+        (gcx + 175.0, gcy + 85.0),
+        (gcx - 175.0, gcy + 95.0),
+        (gcx + 185.0, gcy - 110.0),
+        (gcx - 180.0, gcy - 135.0),
+    ]:
+        STATE["trees"].append((tx, ty, 8.0))
+
+    # Green Park fountain, benches, and trees
+    pk_e, pk_w = mid_split_x, left_x - 2890.0
+    pk_top, pk_bot = top_y + 575.0, top_y + 990.0
+    pk_cx = (pk_e + pk_w) / 2.0
+    pk_cy = (pk_top + pk_bot) / 2.0
+    STATE["fountains"].append((pk_cx - 26.0, pk_cy - 26.0, pk_cx + 26.0, pk_cy + 26.0))
+    for bx, by in [
+        (pk_cx + 38.0, pk_cy - 38.0),
+        (pk_cx - 38.0, pk_cy - 38.0),
+        (pk_cx + 38.0, pk_cy + 38.0),
+        (pk_cx - 38.0, pk_cy + 38.0),
+    ]:
+        STATE["props"].append((bx - 9.0, by - 3.0, bx + 9.0, by + 3.0))
+    for tx, ty in [
+        (pk_e - 65.0, pk_top + 65.0), (pk_e - 155.0, pk_top + 115.0),
+        (pk_w + 65.0, pk_top + 65.0), (pk_w + 155.0, pk_top + 115.0),
+        (pk_e - 65.0, pk_bot - 65.0), (pk_e - 155.0, pk_bot - 115.0),
+        (pk_w + 65.0, pk_bot - 65.0), (pk_w + 155.0, pk_bot - 115.0),
+    ]:
+        STATE["trees"].append((tx, ty, 8.0))
+
+    # Police station building, trees, and parked cop cars
+    ps_e, ps_w = left_x - 960.0, left_x - 1390.0
+    ps_top = top_y + 1060.0
+    ps_lot_e = ps_e - 300.0
+    ps_by2 = ps_top + 280.0
+    STATE["buildings"].append((ps_e - 15.0, ps_top + 60.0, ps_lot_e + 15.0, ps_by2))
+    for tx in (ps_e - 75.0, ps_e - 225.0):
+        for ty in (ps_by2 + 65.0, ps_by2 + 185.0):
+            STATE["trees"].append((tx, ty, 8.0))
+    for i in range(3):
+        cx, cy = ps_w + 45.0, ps_top + 90.0 + i * 90.0
+        STATE["props"].append((cx - 14.0, cy - 7.0, cx + 14.0, cy + 7.0))
+
+    # Hospital building, ambulances, and trees
+    hp_e, hp_w = left_x - 1460.0, left_x - 1890.0
+    hp_top = top_y + 1060.0
+    hp_bx1 = hp_e - 85.0
+    hp_bx2 = hp_bx1 - 240.0
+    hp_by1 = hp_top + 115.0
+    hp_by2 = hp_by1 + 210.0
+    STATE["buildings"].append((hp_bx1, hp_by1, hp_bx2, hp_by2))
+    for ay in (hp_top + 130.0, hp_top + 230.0):
+        ax = hp_w + 45.0
+        STATE["props"].append((ax - 15.0, ay - 7.0, ax + 15.0, ay + 7.0))
+    for ty in (hp_top + 70.0, hp_top + 190.0, hp_top + 310.0):
+        STATE["trees"].append((hp_e - 42.0, ty, 8.0))
+    for tx in (hp_bx1 - 45.0, hp_bx1 - 120.0, hp_bx1 - 195.0):
+        STATE["trees"].append((tx, hp_by2 + 80.0, 8.0))
+
+    # School U-wings, fountain, bushes, and tall trees
+    sc_e, sc_w = left_x - 1960.0, left_x - 2890.0
+    sc_top, sc_bot = top_y + 1060.0, top_y + 1545.0
+    ux1, ux2 = sc_e - 135.0, sc_w + 135.0
+    uy1, uy2 = sc_top + 35.0, sc_bot - 85.0
+    cx1, cx2 = ux1 - 95.0, ux2 + 95.0
+    cy_back = uy2 - 95.0
+    STATE["buildings"].append((ux1, uy1, cx1, cy_back))
+    STATE["buildings"].append((cx2, uy1, ux2, cy_back))
+    STATE["buildings"].append((ux1, cy_back, ux2, uy2))
+    ix1, ix2 = cx1 - 24.0, cx2 + 24.0
+    iy_split = uy1 + 125.0
+    fcx = (ix1 + ix2) / 2.0
+    fcy = (iy_split + (cy_back - 24.0)) / 2.0
+    STATE["fountains"].append((fcx - 28.0, fcy - 28.0, fcx + 28.0, fcy + 28.0))
+    for bx, by in [
+        (fcx + 48.0, fcy - 25.0), (fcx + 48.0, fcy + 25.0),
+        (fcx - 48.0, fcy - 25.0), (fcx - 48.0, fcy + 25.0),
+        (fcx - 25.0, fcy + 42.0), (fcx + 25.0, fcy + 42.0),
+    ]:
+        STATE["props"].append((bx, by, 7.0))
+    for ty in (sc_top + 70.0, sc_top + 185.0, sc_top + 300.0, sc_top + 410.0):
+        STATE["trees"].append((sc_e - 65.0, ty, 9.0))
+        STATE["trees"].append((sc_w + 65.0, ty, 9.0))
+    for tx in (ux1 - 80.0, ux1 - 240.0, ux1 - 440.0, ux2 + 80.0):
+        STATE["trees"].append((tx, uy2 + 42.0, 9.0))
+
+    # Motel buildings and parked cars
+    mt_e, mt_w = left_x - 2960.0, left_x - 3790.0
+    mt_top, mt_bot = top_y + 1060.0, top_y + 1545.0
+    mt_by1, mt_by2 = mt_top + 60.0, mt_bot - 60.0
+    b1_e, b1_w = mt_e - 20.0, mt_e - 140.0
+    b3_w, b3_e = mt_w + 20.0, mt_w + 140.0
+    mt_mid = (mt_e + mt_w) / 2.0
+    b2_e, b2_w = mt_mid + 60.0, mt_mid - 60.0
+    STATE["buildings"].append((b1_e, mt_by1, b1_w, mt_by2))
+    STATE["buildings"].append((b2_e, mt_by1, b2_w, mt_by2))
+    STATE["buildings"].append((b3_e, mt_by1, b3_w, mt_by2))
+    lot1_cx = (b1_w + b2_e) / 2.0
+    lot2_cx = (b2_w + b3_e) / 2.0
+    for i in range(3):
+        cy = mt_by1 + 65.0 + i * 105.0
+        STATE["props"].append((lot1_cx - 14.0, cy - 7.0, lot1_cx + 14.0, cy + 7.0))
+        STATE["props"].append((lot2_cx - 14.0, cy - 7.0, lot2_cx + 14.0, cy + 7.0))
+
+    # Static jeep on main horizontal road
+    jx, jy = left_x - 1200.0, top_y + 1012.5
+    STATE["props"].append((jx - 16.0, jy - 8.0, jx + 16.0, jy + 8.0))
+
+    # Bottom-left island skyscraper and parking lot cars
+    y_isl_top = top_y + 2000.0
+    road_e, road_w = left_x - 1900.0, left_x - 1950.0
+    px_east, px_west = road_e + 335.0, road_w - 335.0
+    py_top, py_bot = y_isl_top + 360.0, y_isl_top + 840.0
+    for i in range(6):
+        cx = px_east - 64.0 - i * 96.0
+        STATE["props"].append((cx - 14.0, py_top + 78.0, cx + 14.0, py_top + 92.0))
+        STATE["props"].append((cx - 14.0, py_bot - 92.0, cx + 14.0, py_bot - 78.0))
+    tower_cx = px_east + 340.0
+    tower_cy = (py_top + py_bot) / 2.0
+    STATE["buildings"].append((tower_cx - 200.0, tower_cy - 200.0, tower_cx + 200.0, tower_cy + 200.0))
+
+    # Airport terminals, runway walls, control tower, and parked planes
+    ix_left, ix_right = right_x + 550.0, right_x + 2650.0
+    iy_top, iy_bot = top_y + 2000.0, bot_y - 550.0
+    ap_cx = (ix_left + ix_right) / 2.0
+    ty1, ty2 = iy_top + 80.0, iy_top + 230.0
+    gate_half = 70.0
+    STATE["buildings"].append((ap_cx - gate_half, ty1, ix_left + 160.0, ty2))
+    STATE["buildings"].append((ix_right - 160.0, ty1, ap_cx + gate_half, ty2))
+    wx1, wx2 = ix_left + 75.0, ix_right - 75.0
+    wy1, wy2 = ty2 + 15.0, iy_bot - 75.0
+    STATE["buildings"].append((ap_cx - gate_half, wy1, wx1, wy1 + 8.0))
+    STATE["buildings"].append((wx2, wy1, ap_cx + gate_half, wy1 + 8.0))
+    STATE["buildings"].append((wx2, wy2 - 8.0, wx1, wy2))
+    STATE["buildings"].append((wx1 + 8.0, wy1, wx1, wy2))
+    STATE["buildings"].append((wx2, wy1, wx2 - 8.0, wy2))
+    ry1, ry2 = wy1 + 85.0, wy2 - 65.0
+    mid_y = (ry1 + 150.0 + ry2 - 150.0) / 2.0
+    STATE["buildings"].append((ap_cx - 28.0, mid_y - 28.0, ap_cx + 28.0, mid_y + 28.0))
+    STATE["props"].append((ap_cx - 355.0, ry1 - 13.0, ap_cx - 205.0, ry1 + 163.0))
+    STATE["props"].append((ap_cx + 205.0, ry2 - 163.0, ap_cx + 355.0, ry2 + 13.0))
+
+# Return True if position is outside islands and bridges
 def is_water(x, y):
-    # TODO (Member 01): Return True if (x, y) is in the river, canal, or ocean
-    return False
+    walkable = [
+        (-2200.0, -1401.0, 2200.0, -381.0),
+        (100.0, 49.0, 2200.0, 1401.0),
+        (-2200.0, 49.0, -100.0, 1401.0),
+    ] + STATE["bridges"]
+    for x1, y1, x2, y2 in walkable:
+        if min(x1, x2) <= x <= max(x1, x2) and min(y1, y2) <= y <= max(y1, y2):
+            return False
+    return True
+# M2/end
 
 def draw_map(cam_pos):
     # TODO (Member 01): Draw sky, ocean, island, river, bridges, Grove St, buildings, airport, trees

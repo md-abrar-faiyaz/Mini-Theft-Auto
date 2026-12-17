@@ -1,5 +1,8 @@
+# Platform setup for PyOpenGL
 import os
-os.environ['PYOPENGL_PLATFORM'] = 'glx'
+import sys
+if sys.platform.startswith('linux'):
+    os.environ['PYOPENGL_PLATFORM'] = 'glx'
 
 from OpenGL.GL import *
 from OpenGL.GLUT import *
@@ -11,7 +14,8 @@ from world_map import init_map, draw_map
 from npc import init_entities, update_entities, draw_entities
 from player_combat import (
     CROSSHAIR, handle_combat_key, handle_shoot,
-    update_player_and_bullets, draw_player_and_bullets
+    update_player_and_bullets, draw_player_and_bullets,
+    draw_health_bar, get_cj_tpp_camera
 )
 from vehicle_cam_cheat import (
     handle_vehicle_cam_key, handle_map_teleport,
@@ -78,7 +82,12 @@ def showScreen():
     glMatrixMode(GL_MODELVIEW)
     glLoadIdentity()
 
-    cam_pos, look_at = get_camera_vectors()
+    # M2/start
+    if STATE["cam_mode"] == "TPP" and STATE["vehicle_mode"] == "FOOT":
+        cam_pos, look_at = get_cj_tpp_camera()
+    else:
+        cam_pos, look_at = get_camera_vectors()
+    # M2/end
     gluLookAt(*cam_pos, 
               *look_at, 
               0, 0, 1)
@@ -88,7 +97,9 @@ def showScreen():
     draw_entities()
     draw_player_and_bullets()
 
-    draw_text(10, 770, f"HP: {STATE['hp']} | Mode: {STATE['vehicle_mode']} | Cam: {STATE['cam_mode']}")
+    gun_txt = f"GUN ({STATE['ammo']}/{STATE['max_ammo']})" if STATE["has_gun"] else "UNARMED"
+    draw_text(10, WIN_H - 30, f"HP: {STATE['hp']}/{STATE['max_hp']} | {gun_txt} | Mode: {STATE['vehicle_mode']} | Cam: {STATE['cam_mode']}")
+    draw_health_bar()
     glutSwapBuffers()
 
 def main():
@@ -97,6 +108,9 @@ def main():
     glutInitWindowSize(WIN_W, WIN_H)
     glutInitWindowPosition(0, 0)
     glutCreateWindow(b"Mini Theft Auto (MTA)")
+    # M2/start
+    glEnable(GL_DEPTH_TEST)
+    # M2/end
 
     init_map()
     init_entities()
