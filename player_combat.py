@@ -115,6 +115,20 @@ STAGE_CONFIG = {
 stage_spawned = 0
 enemy_shot_timer = 0.0
 enemy_shot_index = 0
+BOSS_SCALE = CJ_SCALE * 3.0
+BOSS_MAX_HP = 20
+BOSS_X = -2085.0
+BOSS_POSITIONS_Y = [-1085.0, -980.0, -872.0, -767.0]
+BOSS_GREEN_TIME = 3.5
+BOSS_YELLOW_TIME = 3.0
+BOSS_RED_TIME = 5.0
+BOSS_SHOT_INTERVAL = 1.0
+BOSS_SLIDE_SPEED = 110.0
+BOSS_COVER_BOXES = [
+    (-1925.0, -1065.0, -1903.0, -960.0),
+    (-1925.0, -890.0, -1903.0, -785.0),
+]
+boss_spawned = False
 # M2/end
 
 # M2/start
@@ -299,7 +313,7 @@ def promote_one_green():
 
 # Reset mission, clear enemies, restore HP, and place CJ outside if inside hideout
 def reset_mission():
-    global stage_spawned, enemy_shot_timer, enemy_shot_index
+    global stage_spawned, enemy_shot_timer, enemy_shot_index, boss_spawned
     STATE["mission_stage"] = 0
     STATE["mission_enemies"].clear()
     STATE["mission_kills"] = 0
@@ -308,6 +322,7 @@ def reset_mission():
     stage_spawned = 0
     enemy_shot_timer = FIRST_SHOT_GRACE
     enemy_shot_index = 0
+    boss_spawned = False
     px, py, _ = STATE["player_pos"]
     if -2175.0 <= px <= -1125.0 and -1385.0 <= py <= -395.0:
         STATE["player_pos"][0] = -1105.0
@@ -330,8 +345,113 @@ def start_mission_stage(stage):
         init_state = "YELLOW" if i < 1 else "GREEN"
         spawn_stage_enemy(stage, init_state)
 
+# Check if CJ is behind one of the two Boss cover boxes relative to the Boss
+def is_player_in_boss_cover(boss):
+    px, py, _ = STATE["player_pos"]
+    bx, by = boss["x"], boss["y"]
+    steps = 20
+    for i in range(1, steps):
+        u = i / float(steps)
+        sx = px + (bx - px) * u
+        sy = py + (by - py) * u
+        for x1, y1, x2, y2 in BOSS_COVER_BOXES:
+            if min(x1, x2) <= sx <= max(x1, x2) and min(y1, y2) <= sy <= max(y1, y2):
+                return True
+    return False
+
+# Spawn the Boss at a random one of the 4 fixed positions
+def spawn_boss():
+    global boss_spawned, enemy_shot_timer
+    boss_spawned = True
+    start_y = random.choice(BOSS_POSITIONS_Y)
+    other_ys = [y for y in BOSS_POSITIONS_Y if y != start_y]
+    target_y = random.choice(other_ys)
+    boss = {
+        "x": BOSS_X,
+        "y": start_y,
+        "z": GROUND_Z,
+        "rot": 90.0,
+        "hp": BOSS_MAX_HP,
+        "max_hp": BOSS_MAX_HP,
+        "state": "GREEN",
+        "timer": BOSS_GREEN_TIME,
+        "target_y": target_y,
+        "yellow_hits": 0,
+        "flash": 0.0,
+        "is_boss": True,
+        "hit_radius": 19.0,
+    }
+    STATE["mission_enemies"].clear()
+    STATE["mission_enemies"].append(boss)
+    STATE["mission_kills"] = 0
+    STATE["mission_target"] = 1
+    enemy_shot_timer = BOSS_SHOT_INTERVAL
+
+# Update Boss trigger, Green/Yellow/Red cycle, sideways sliding, and cover-checked shooting
+def update_boss(dt):
+    global enemy_shot_timer
+    if STATE["mission_stage"] != 3 or STATE["game_over"]:
+        return
+
+    px, py, _ = STATE["player_pos"]
+    if not boss_spawned:
+        if -1995.0 <= px <= -1920.0 and -1060.0 <= py <= -790.0:
+            spawn_boss()
+        return
+
+    if not STATE["mission_enemies"]:
+        return
+
+    boss = STATE["mission_enemies"][0]
+    if boss["flash"] > 0.0:
+        boss["flash"] = max(0.0, boss["flash"] - dt)
+
+    cj_in_boss_room = (-2175.0 <= px <= -1832.0 and -1385.0 <= py <= -395.0)
+    if not cj_in_boss_room:
+        return
+
+    boss["timer"] -= dt
+    if boss["state"] == "GREEN":
+        dy = boss["target_y"] - boss["y"]
+        step = BOSS_SLIDE_SPEED * dt
+        if abs(dy) <= step:
+            boss["y"] = boss["target_y"]
+        else:
+            boss["y"] += step if dy > 0 else -step
+        if boss["timer"] <= 0.0:
+            boss["y"] = boss["target_y"]
+            boss["state"] = "YELLOW"
+            boss["timer"] = BOSS_YELLOW_TIME
+            boss["yellow_hits"] = 0
+    elif boss["state"] == "YELLOW":
+        if boss["timer"] <= 0.0:
+            boss["state"] = "RED"
+            boss["timer"] = BOSS_RED_TIME
+            enemy_shot_timer = 0.4
+    elif boss["state"] == "RED":
+        if not is_player_in_boss_cover(boss):
+            enemy_shot_timer -= dt
+            if enemy_shot_timer <= 0.0:
+                boss["flash"] = MUZZLE_FLASH_TIME
+                take_damage(1)
+                enemy_shot_timer = BOSS_SHOT_INTERVAL
+        else:
+            enemy_shot_timer = 0.4
+        if boss["timer"] <= 0.0:
+            boss["state"] = "GREEN"
+            boss["timer"] = BOSS_GREEN_TIME
+            other_ys = [y for y in BOSS_POSITIONS_Y if abs(y - boss["y"]) > 1.0]
+            boss["target_y"] = random.choice(other_ys)
+
 # Handle enemy death, promotion, respawn, and stage progression
 def kill_mission_enemy(enemy):
+    if enemy.get("is_boss"):
+        if enemy in STATE["mission_enemies"]:
+            STATE["mission_enemies"].remove(enemy)
+        STATE["mission_kills"] = 1
+        STATE["mission_stage"] = 4
+        return
+
     was_active = enemy["state"] in ("YELLOW", "RED")
     dead_spot = (enemy["x"], enemy["y"], enemy["z"])
     if enemy in STATE["mission_enemies"]:
@@ -413,7 +533,12 @@ def get_mission_hud_text():
         left = STATE["mission_target"] - STATE["mission_kills"]
         return f"L2 Mission | Enemies Left: {left}/{STATE['mission_target']}"
     if STATE["mission_stage"] == 3:
-        return "L2 CLEARED! Proceed to Boss Area"
+        if boss_spawned and STATE["mission_enemies"]:
+            boss = STATE["mission_enemies"][0]
+            return f"BOSS FIGHT | Boss HP: {boss['hp']}/{boss['max_hp']}"
+        return "L2 CLEARED! Enter Boss Area between the cover boxes"
+    if STATE["mission_stage"] == 4:
+        return "MISSION COMPLETED! Press P to Play Again"
     return ""
 # M2/end
 
@@ -528,8 +653,9 @@ def find_shot_target(cam_pos, ray_dir):
                 continue
             tx, ty, tz = get_target_center(obj)
             radius = obj.get("hit_radius", HIT_RADIUS)
+            z_offsets = (6.0, 18.0, 30.0) if obj.get("is_boss") else (0.0, 10.0)
             hit_t = None
-            for z_off in (0.0, 10.0):
+            for z_off in z_offsets:
                 cz = tz + z_off
                 vx, vy, vz = tx - ox, ty - oy, cz - oz
                 t = vx * dx + vy * dy + vz * dz
@@ -540,15 +666,34 @@ def find_shot_target(cam_pos, ray_dir):
                 if dist_sq <= radius * radius:
                     hit_t = t
                     break
-            if hit_t is not None and has_line_of_sight(eye_pos, (tx, ty, tz)):
-                best_t = hit_t
-                best_hit = (kind, obj)
+            if hit_t is not None:
+                if obj.get("is_boss"):
+                    if not is_player_in_boss_cover(obj) and has_line_of_sight(eye_pos, (tx, ty, tz + 20.0)):
+                        best_t = hit_t
+                        best_hit = (kind, obj)
+                elif has_line_of_sight(eye_pos, (tx, ty, tz)):
+                    best_t = hit_t
+                    best_hit = (kind, obj)
 
     return best_hit
 
 # Apply 1 bullet damage to the hit character
 def apply_bullet_hit(kind, target):
+    global enemy_shot_timer
     if kind == "mission":
+        if target.get("is_boss"):
+            if target["state"] != "YELLOW":
+                return
+            target["hp"] -= 1
+            target["yellow_hits"] = target.get("yellow_hits", 0) + 1
+            if target["hp"] <= 0:
+                kill_mission_enemy(target)
+            elif target["yellow_hits"] >= 4:
+                target["state"] = "RED"
+                target["timer"] = BOSS_RED_TIME
+                target["yellow_hits"] = 0
+                enemy_shot_timer = 0.4
+            return
         target["hp"] -= 1
         if target["hp"] <= 0:
             kill_mission_enemy(target)
@@ -596,6 +741,7 @@ def update_player_and_bullets():
     if muzzle_flash_timer > 0.0:
         muzzle_flash_timer = max(0.0, muzzle_flash_timer - dt)
     update_mission_enemies(dt)
+    update_boss(dt)
     # M2/end
 
     if STATE["vehicle_mode"] == "FOOT":
@@ -751,7 +897,7 @@ def draw_health_bar():
 
 # M2/start
 # Draw mobster enemy model holding pistol by default
-def draw_enemy(ex, ey, ez, erot, flash=0.0):
+def draw_enemy(ex, ey, ez, erot, flash=0.0, scale=CJ_SCALE, is_boss=False):
     global cj_quadric
     if cj_quadric is None:
         cj_quadric = gluNewQuadric()
@@ -759,10 +905,10 @@ def draw_enemy(ex, ey, ez, erot, flash=0.0):
     glPushMatrix()
     glTranslatef(ex, ey, ez)
     glRotatef(erot, 0, 0, 1)
-    glScalef(CJ_SCALE, CJ_SCALE, CJ_SCALE)
+    glScalef(scale, scale, scale)
 
     # Black legs
-    glColor3f(0.10, 0.10, 0.10)
+    glColor3f(0.06, 0.06, 0.06) if is_boss else glColor3f(0.10, 0.10, 0.10)
     for lx in (-2.2, 2.2):
         glPushMatrix()
         glTranslatef(lx, 0.0, 4.0)
@@ -770,8 +916,8 @@ def draw_enemy(ex, ey, ez, erot, flash=0.0):
         glutSolidCube(1.0)
         glPopMatrix()
 
-    # Muted red torso
-    glColor3f(0.68, 0.16, 0.16)
+    # Muted red torso (darker crimson for Boss)
+    glColor3f(0.45, 0.06, 0.08) if is_boss else glColor3f(0.68, 0.16, 0.16)
     glPushMatrix()
     glTranslatef(0.0, 0.0, 12.8)
     glScalef(8.4, 4.2, 9.0)
@@ -858,6 +1004,69 @@ def draw_enemy_hp_dots(ex, ey, ez, hp, max_hp):
         gluSphere(cj_quadric, 1.4, 8, 8)
         glPopMatrix()
 
+# Draw 20 Boss HP dots in two neat rows over Boss head
+def draw_boss_hp_dots(ex, ey, ez, hp, max_hp):
+    global cj_quadric
+    if cj_quadric is None:
+        cj_quadric = gluNewQuadric()
+    per_row = 10
+    spacing = 4.6
+    start_y = ey - (per_row - 1) * spacing * 0.5
+    for i in range(max_hp):
+        row = i // per_row
+        col = i % per_row
+        if i < hp:
+            glColor3f(0.15, 0.95, 0.25)
+        else:
+            glColor3f(0.35, 0.12, 0.12)
+        glPushMatrix()
+        glTranslatef(ex, start_y + col * spacing, ez + 44.0 + row * 4.8)
+        gluSphere(cj_quadric, 1.5, 8, 8)
+        glPopMatrix()
+
+# Draw fixed borderless Boss state pointer under CJ on screen while Boss is alive
+def draw_boss_pointer_hud():
+    if STATE["mission_stage"] != 3 or not boss_spawned or not STATE["mission_enemies"]:
+        return
+    boss = STATE["mission_enemies"][0]
+    if not boss.get("is_boss"):
+        return
+
+    glMatrixMode(GL_PROJECTION)
+    glPushMatrix()
+    glLoadIdentity()
+    gluOrtho2D(0, WIN_W, 0, WIN_H)
+
+    glMatrixMode(GL_MODELVIEW)
+    glPushMatrix()
+    glLoadIdentity()
+
+    cx = WIN_W // 2
+    box_w = 100
+    box_h = 40
+    x1 = cx - box_w // 2
+    x2 = cx + box_w // 2
+    y1 = 135
+    y2 = y1 + box_h
+
+    glBegin(GL_QUADS)
+    if boss["state"] == "RED":
+        glColor3f(0.95, 0.15, 0.15)
+    elif boss["state"] == "YELLOW":
+        glColor3f(0.98, 0.88, 0.12)
+    else:
+        glColor3f(0.15, 0.90, 0.25)
+    glVertex3f(x1, y1, 0.99)
+    glVertex3f(x2, y1, 0.99)
+    glVertex3f(x2, y2, 0.99)
+    glVertex3f(x1, y2, 0.99)
+    glEnd()
+
+    glPopMatrix()
+    glMatrixMode(GL_PROJECTION)
+    glPopMatrix()
+    glMatrixMode(GL_MODELVIEW)
+
 # Return close GTA-style third-person camera behind CJ on foot
 def get_cj_tpp_camera():
     px, py, pz = STATE["player_pos"]
@@ -872,7 +1081,11 @@ def draw_player_and_bullets():
     draw_cj()
     # M2/start
     for enemy in STATE["mission_enemies"]:
-        draw_enemy(enemy["x"], enemy["y"], enemy["z"], enemy["rot"], enemy["flash"])
-        draw_enemy_pointer(enemy["x"], enemy["y"], enemy["z"], enemy["state"])
-        draw_enemy_hp_dots(enemy["x"], enemy["y"], enemy["z"], enemy["hp"], enemy.get("max_hp", L1_ENEMY_HP))
+        if enemy.get("is_boss"):
+            draw_enemy(enemy["x"], enemy["y"], enemy["z"], enemy["rot"], enemy["flash"], BOSS_SCALE, True)
+            draw_boss_hp_dots(enemy["x"], enemy["y"], enemy["z"], enemy["hp"], enemy["max_hp"])
+        else:
+            draw_enemy(enemy["x"], enemy["y"], enemy["z"], enemy["rot"], enemy["flash"])
+            draw_enemy_pointer(enemy["x"], enemy["y"], enemy["z"], enemy["state"])
+            draw_enemy_hp_dots(enemy["x"], enemy["y"], enemy["z"], enemy["hp"], enemy.get("max_hp", L1_ENEMY_HP))
     # M2/end
