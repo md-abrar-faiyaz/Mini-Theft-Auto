@@ -236,6 +236,7 @@ def spawn_l1_enemy(state="GREEN", exclude_spot=None):
         "z": sz,
         "rot": 90.0,
         "hp": L1_ENEMY_HP,
+        "max_hp": L1_ENEMY_HP,
         "state": state,
         "timer": YELLOW_DELAY if state == "YELLOW" else 0.0,
         "red_timer": 0.0,
@@ -782,6 +783,23 @@ def draw_enemy_pointer(ex, ey, ez, state):
     glVertex3f(ex, ey, z_tip)
     glEnd()
 
+# Draw small HP dots under enemy feet
+def draw_enemy_hp_dots(ex, ey, ez, hp, max_hp):
+    global cj_quadric
+    if cj_quadric is None:
+        cj_quadric = gluNewQuadric()
+    spacing = 4.2
+    start_y = ey - (max_hp - 1) * spacing * 0.5
+    for i in range(max_hp):
+        if i < hp:
+            glColor3f(0.15, 0.95, 0.25)
+        else:
+            glColor3f(0.35, 0.12, 0.12)
+        glPushMatrix()
+        glTranslatef(ex + 4.5, start_y + i * spacing, ez + 1.5)
+        gluSphere(cj_quadric, 1.4, 8, 8)
+        glPopMatrix()
+
 # Return close GTA-style third-person camera behind CJ on foot
 def get_cj_tpp_camera():
     px, py, pz = STATE["player_pos"]
@@ -798,4 +816,5 @@ def draw_player_and_bullets():
     for enemy in STATE["mission_enemies"]:
         draw_enemy(enemy["x"], enemy["y"], enemy["z"], enemy["rot"], enemy["flash"])
         draw_enemy_pointer(enemy["x"], enemy["y"], enemy["z"], enemy["state"])
+        draw_enemy_hp_dots(enemy["x"], enemy["y"], enemy["z"], enemy["hp"], enemy.get("max_hp", L1_ENEMY_HP))
     # M2/end
