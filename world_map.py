@@ -200,6 +200,32 @@ def init_map():
     STATE["props"].append((ap_cx - 355.0, ry1 - 13.0, ap_cx - 205.0, ry1 + 163.0))
     STATE["props"].append((ap_cx + 205.0, ry2 - 163.0, ap_cx + 355.0, ry2 + 13.0))
 
+    # Enemy hideout walls, elevated balconies, crates, and boss cover
+    hx_e, hx_w = -1125.0, -2175.0
+    hy_n, hy_s = -1385.0, -395.0
+    wt = 14.0
+    door_y1, door_y2 = -996.0, -856.0
+    STATE["buildings"].append((hx_e, hy_n, hx_w, hy_n + wt))
+    STATE["buildings"].append((hx_e, hy_s - wt, hx_w, hy_s))
+    STATE["buildings"].append((hx_w + wt, hy_n, hx_w, hy_s))
+    for wx_e, wx_w in [(-1125.0, -1139.0), (-1468.0, -1482.0), (-1818.0, -1832.0)]:
+        STATE["buildings"].append((wx_e, hy_n, wx_w, door_y1))
+        STATE["buildings"].append((wx_e, door_y2, wx_w, hy_s))
+    for bx_e, bx_w in [(-1345.0, -1468.0), (-1695.0, -1818.0)]:
+        STATE["buildings"].append((bx_e, hy_n + wt, bx_w, -1040.0))
+        STATE["buildings"].append((bx_e, -810.0, bx_w, hy_s - wt))
+    for crate in [
+        (-1275.0, -1220.0, -1315.0, -1120.0),
+        (-1285.0, -760.0, -1325.0, -660.0),
+        (-1600.0, -1310.0, -1635.0, -1240.0),
+        (-1635.0, -1140.0, -1670.0, -1075.0),
+        (-1630.0, -775.0, -1665.0, -710.0),
+        (-1590.0, -610.0, -1625.0, -540.0),
+        (-1892.0, -1065.0, -1936.0, -960.0),
+        (-1892.0, -890.0, -1936.0, -785.0),
+    ]:
+        STATE["props"].append(crate)
+
 # Return True if position is outside islands and bridges
 def is_water(x, y):
     walkable = [
@@ -280,6 +306,9 @@ def draw_map(cam_pos):
         draw_hospital(left_x - 1460, top_y + 1060, left_x - 1890, top_y + 1545)
         draw_school(left_x - 1960, top_y + 1060, left_x - 2890, top_y + 1545)
         draw_motel(left_x - 2960, top_y + 1060, left_x - 3790, top_y + 1545)
+        # M2/start
+        draw_enemy_hideout()
+        # M2/end
 
         draw_airport(door_angle=-90.0)   # Pass 90.0 later when you want to animate the gate opening
 
@@ -364,6 +393,9 @@ def draw_map(cam_pos):
         draw_hospital(left_x - 1460, top_y + 1060, left_x - 1890, top_y + 1545)
         draw_school(left_x - 1960, top_y + 1060, left_x - 2890, top_y + 1545)
         draw_motel(left_x - 2960, top_y + 1060, left_x - 3790, top_y + 1545)
+        # M2/start
+        draw_enemy_hideout()
+        # M2/end
 
         draw_airport(door_angle=0.0)   # Pass 90.0 later when you want to animate the gate opening
 
@@ -2333,3 +2365,108 @@ def draw_bridge(x_east, x_west, y_start, y_end, z_ground=50.1):
     glColor3f(*pillar_col)
     gluCylinder(quad, 14.0, 14.0, z_ground, 16, 1)   # Connects water up to bridge deck
     glPopMatrix()
+
+# M2/start
+# Draw dashed boundary line on hideout floor
+def draw_hideout_dashed_line(x_line, y_start, y_end, z_floor, rgb):
+    glBegin(GL_QUADS)
+    glColor3f(*rgb)
+    y = y_start + 15.0
+    while y + 30.0 < y_end:
+        glVertex3f(x_line + 3.0, y, z_floor)
+        glVertex3f(x_line - 3.0, y, z_floor)
+        glVertex3f(x_line - 3.0, y + 30.0, z_floor)
+        glVertex3f(x_line + 3.0, y + 30.0, z_floor)
+        y += 60.0
+    glEnd()
+
+# Draw elevated warehouse second-floor balcony with support pillars and railing
+def draw_hideout_balcony(x_e, y_n, x_w, y_s, z):
+    deck_z = z + 38.0
+    deck_top = z + 43.0
+    deck_col = (0.36, 0.42, 0.50)
+    top_col = (0.45, 0.50, 0.56)
+    pillar_col = (0.28, 0.30, 0.34)
+    rail_col = (0.25, 0.30, 0.38)
+
+    # Elevated platform deck
+    draw_box_quads(x_e, y_n, deck_z, x_w, y_s, deck_top, deck_col, top_col)
+
+    # Front support pillars
+    for py in (y_n + 14.0, (y_n + y_s) / 2.0, y_s - 14.0):
+        draw_box_quads(x_e, py - 5.0, z, x_e - 10.0, py + 5.0, deck_z, pillar_col, pillar_col)
+
+    # Front safety railing along east edge
+    draw_box_quads(x_e, y_n, deck_top, x_e - 4.0, y_s, deck_top + 8.0, rail_col, rail_col)
+
+# Draw 3-room grey warehouse enemy hideout with L1, L2, and Boss areas
+def draw_enemy_hideout():
+    z = 50.1
+    hx_e, hx_w = -1125.0, -2175.0
+    hy_n, hy_s = -1385.0, -395.0
+    wt = 14.0
+    wall_h = 115.0
+    door_h = 72.0
+    door_y1, door_y2 = -996.0, -856.0
+
+    wall_col = (0.50, 0.52, 0.54)
+    inner_wall_col = (0.44, 0.46, 0.48)
+    roof_col = (0.38, 0.40, 0.43)
+    floor_col = (0.30, 0.32, 0.34)
+
+    # Interior concrete floor
+    glBegin(GL_QUADS)
+    glColor3f(*floor_col)
+    glVertex3f(hx_e, hy_n, z + 0.08)
+    glVertex3f(hx_w, hy_n, z + 0.08)
+    glVertex3f(hx_w, hy_s, z + 0.08)
+    glVertex3f(hx_e, hy_s, z + 0.08)
+    glEnd()
+
+    # Outer north, south, and west walls
+    draw_box_quads(hx_e, hy_n, z, hx_w, hy_n + wt, z + wall_h, wall_col, roof_col)
+    draw_box_quads(hx_e, hy_s - wt, z, hx_w, hy_s, z + wall_h, wall_col, roof_col)
+    draw_box_quads(hx_w + wt, hy_n, z, hx_w, hy_s, z + wall_h, wall_col, roof_col)
+
+    # Entrance wall and two interior divider walls with center doorways
+    for idx, (wx_e, wx_w) in enumerate([(-1125.0, -1139.0), (-1468.0, -1482.0), (-1818.0, -1832.0)]):
+        col = wall_col if idx == 0 else inner_wall_col
+        draw_box_quads(wx_e, hy_n, z, wx_w, door_y1, z + wall_h, col, roof_col)
+        draw_box_quads(wx_e, door_y2, z, wx_w, hy_s, z + wall_h, col, roof_col)
+        draw_box_quads(wx_e, door_y1, z + door_h, wx_w, door_y2, z + wall_h, col, roof_col)
+
+    # Overhead grey warehouse roof
+    draw_box_quads(hx_e + 6.0, hy_n - 6.0, z + wall_h, hx_w - 6.0, hy_s + 6.0, z + wall_h + 6.0, roof_col, roof_col)
+
+    # Dashed floor boundaries (green for L1/L2, yellow for Boss)
+    draw_hideout_dashed_line(-1235.0, hy_n + wt, hy_s - wt, z + 0.16, (0.15, 0.85, 0.25))
+    draw_hideout_dashed_line(-1585.0, hy_n + wt, hy_s - wt, z + 0.16, (0.15, 0.85, 0.25))
+    draw_hideout_dashed_line(-1995.0, hy_n + wt, hy_s - wt, z + 0.16, (0.95, 0.85, 0.15))
+
+    # Elevated second-floor balconies in L1 and L2
+    for bx_e, bx_w in [(-1345.0, -1468.0), (-1695.0, -1818.0)]:
+        draw_hideout_balcony(bx_e, hy_n + wt, bx_w, -1040.0, z)
+        draw_hideout_balcony(bx_e, -810.0, bx_w, hy_s - wt, z)
+
+    # Random wooden crates in L1 and L2
+    crate_col = (0.58, 0.40, 0.24)
+    crate_top = (0.66, 0.48, 0.30)
+    for x1, y1, x2, y2, ch in [
+        (-1275.0, -1220.0, -1315.0, -1120.0, 24.0),
+        (-1285.0, -760.0, -1325.0, -660.0, 24.0),
+        (-1600.0, -1310.0, -1635.0, -1240.0, 22.0),
+        (-1635.0, -1140.0, -1670.0, -1075.0, 22.0),
+        (-1630.0, -775.0, -1665.0, -710.0, 22.0),
+        (-1590.0, -610.0, -1625.0, -540.0, 22.0),
+    ]:
+        draw_box_quads(x1, y1, z, x2, y2, z + ch, crate_col, crate_top)
+
+    # Large player cover boxes in Boss area
+    cover_col = (0.72, 0.42, 0.18)
+    cover_top = (0.82, 0.52, 0.24)
+    for x1, y1, x2, y2 in [
+        (-1892.0, -1065.0, -1936.0, -960.0),
+        (-1892.0, -890.0, -1936.0, -785.0),
+    ]:
+        draw_box_quads(x1, y1, z, x2, y2, z + 28.0, cover_col, cover_top)
+# M2/end

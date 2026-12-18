@@ -12,18 +12,19 @@ from world_map import is_water
 # Constants and player physics state
 CROSSHAIR = [WIN_W // 2, WIN_H // 2]
 GROUND_Z = 50.1
-MOVE_STEP = 12.0
+MOVE_STEP = 9.0
 # M2/start
 TURN_STEP = 6.0
+CJ_SCALE = 0.55
 # M2/end
-JUMP_SPEED = 145.0
+JUMP_SPEED = 115.0
 GRAVITY = 420.0
 GROVE_X_MIN = 325.0
 GROVE_X_MAX = 790.0
 GROVE_Y_MIN = -1376.0
 GROVE_Y_MAX = -961.0
 # M2/start
-PLAYER_RADIUS = 6.0
+PLAYER_RADIUS = 3.5
 LAND_RECTS = [
     (-2200.0, -1401.0, 2200.0, -381.0),
     (100.0, 49.0, 2200.0, 1401.0),
@@ -81,6 +82,15 @@ def on_land(nx, ny):
 def can_move_to(nx, ny):
     if is_water(nx, ny) or not on_land(nx, ny):
         return False
+
+    # Hideout yellow permanent boss line and active green stage lines
+    if -1385.0 <= ny <= -395.0:
+        if nx < -1995.0 + PLAYER_RADIUS:
+            return False
+        if STATE["mission_stage"] == 1 and nx < -1235.0 + PLAYER_RADIUS:
+            return False
+        if STATE["mission_stage"] == 2 and nx < -1585.0 + PLAYER_RADIUS:
+            return False
 
     for box in STATE["buildings"] + STATE["pools"] + STATE["fountains"]:
         if in_rect(nx, ny, *to_rect(box, 15.0)):
@@ -217,6 +227,9 @@ def draw_cj():
     glPushMatrix()
     glTranslatef(px, py, pz)
     glRotatef(STATE["player_rot"], 0, 0, 1)
+    # M2/start
+    glScalef(CJ_SCALE, CJ_SCALE, CJ_SCALE)
+    # M2/end
 
     # Navy blue legs
     glColor3f(0.0, 0.05, 0.55)
@@ -344,8 +357,8 @@ def draw_health_bar():
 def get_cj_tpp_camera():
     px, py, pz = STATE["player_pos"]
     rad = math.radians(STATE["player_rot"])
-    cam_pos = (px - 46.0 * math.sin(rad), py + 46.0 * math.cos(rad), pz + 42.0)
-    look_at = (px + 25.0 * math.sin(rad), py - 25.0 * math.cos(rad), pz + 14.0)
+    cam_pos = (px - 26.0 * math.sin(rad), py + 26.0 * math.cos(rad), pz + 21.0)
+    look_at = (px + 35.0 * math.sin(rad), py - 35.0 * math.cos(rad), pz + 11.0)
     return cam_pos, look_at
 # M2/end
 
