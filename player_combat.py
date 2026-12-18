@@ -74,7 +74,45 @@ L1_SPAWN_SPOTS = [
     (-1352.0, -755.0, BALCONY_Z),
     (-1352.0, -715.0, BALCONY_Z),
 ]
-l1_spawned = 0
+L2_SPAWN_SPOTS = [
+    (-1640.0, -1020.0, GROUND_Z),
+    (-1640.0, -926.0, GROUND_Z),
+    (-1640.0, -830.0, GROUND_Z),
+    (-1710.0, -1010.0, GROUND_Z),
+    (-1710.0, -926.0, GROUND_Z),
+    (-1710.0, -840.0, GROUND_Z),
+    (-1780.0, -975.0, GROUND_Z),
+    (-1780.0, -875.0, GROUND_Z),
+    (-1702.0, -1135.0, BALCONY_Z),
+    (-1702.0, -1095.0, BALCONY_Z),
+    (-1702.0, -1055.0, BALCONY_Z),
+    (-1702.0, -795.0, BALCONY_Z),
+    (-1702.0, -755.0, BALCONY_Z),
+    (-1702.0, -715.0, BALCONY_Z),
+]
+STAGE_CONFIG = {
+    1: {
+        "total": 20,
+        "max_active": 5,
+        "hp": 2,
+        "yellow_delay": 3.5,
+        "red_promote": 5.0,
+        "shot_interval": 2.0,
+        "spots": L1_SPAWN_SPOTS,
+        "room_x_max": -1125.0,
+    },
+    2: {
+        "total": 10,
+        "max_active": 5,
+        "hp": 4,
+        "yellow_delay": 2.75,
+        "red_promote": 3.5,
+        "shot_interval": 1.5,
+        "spots": L2_SPAWN_SPOTS,
+        "room_x_max": -1482.0,
+    },
+}
+stage_spawned = 0
 enemy_shot_timer = 0.0
 enemy_shot_index = 0
 # M2/end
@@ -170,7 +208,7 @@ def handle_combat_key(key):
         STATE["interact_triggered"] = True
         # M2/start
         if STATE["mission_stage"] == 0 and is_on_entrance_pad():
-            start_l1_mission()
+            start_mission_stage(1)
         # M2/end
         return
 
@@ -218,51 +256,56 @@ def is_on_entrance_pad():
     x1, y1, x2, y2 = ENTRANCE_PAD
     return min(x1, x2) <= px <= max(x1, x2) and min(y1, y2) <= py <= max(y1, y2)
 
-# Pick a random unoccupied spawn spot in L1
-def pick_l1_spot(exclude_spot=None):
+# Pick a random unoccupied spawn spot for the given stage
+def pick_stage_spot(stage, exclude_spot=None):
+    spots = STAGE_CONFIG[stage]["spots"]
     used = {(e["x"], e["y"], e["z"]) for e in STATE["mission_enemies"]}
-    options = [s for s in L1_SPAWN_SPOTS if s not in used and s != exclude_spot]
+    options = [s for s in spots if s not in used and s != exclude_spot]
     if not options:
-        options = [s for s in L1_SPAWN_SPOTS if s not in used]
-    return random.choice(options) if options else L1_SPAWN_SPOTS[0]
+        options = [s for s in spots if s not in used]
+    return random.choice(options) if options else spots[0]
 
-# Spawn one L1 enemy with given initial pointer state
-def spawn_l1_enemy(state="GREEN", exclude_spot=None):
-    global l1_spawned
-    sx, sy, sz = pick_l1_spot(exclude_spot)
+# Spawn one enemy for the given mission stage
+def spawn_stage_enemy(stage, state="GREEN", exclude_spot=None):
+    global stage_spawned
+    cfg = STAGE_CONFIG[stage]
+    sx, sy, sz = pick_stage_spot(stage, exclude_spot)
     enemy = {
         "x": sx,
         "y": sy,
         "z": sz,
         "rot": 90.0,
-        "hp": L1_ENEMY_HP,
-        "max_hp": L1_ENEMY_HP,
+        "hp": cfg["hp"],
+        "max_hp": cfg["hp"],
         "state": state,
-        "timer": YELLOW_DELAY if state == "YELLOW" else 0.0,
+        "timer": cfg["yellow_delay"] if state == "YELLOW" else 0.0,
         "red_timer": 0.0,
         "promoted": False,
         "flash": 0.0,
     }
     STATE["mission_enemies"].append(enemy)
-    l1_spawned += 1
+    stage_spawned += 1
 
 # Promote one green enemy to yellow if available
 def promote_one_green():
+    stage = STATE["mission_stage"]
+    if stage not in STAGE_CONFIG:
+        return
     greens = [e for e in STATE["mission_enemies"] if e["state"] == "GREEN"]
     if greens:
         chosen = random.choice(greens)
         chosen["state"] = "YELLOW"
-        chosen["timer"] = YELLOW_DELAY
+        chosen["timer"] = STAGE_CONFIG[stage]["yellow_delay"]
 
 # Reset mission, clear enemies, restore HP, and place CJ outside if inside hideout
 def reset_mission():
-    global l1_spawned, enemy_shot_timer, enemy_shot_index
+    global stage_spawned, enemy_shot_timer, enemy_shot_index
     STATE["mission_stage"] = 0
     STATE["mission_enemies"].clear()
     STATE["mission_kills"] = 0
     STATE["game_over"] = False
     STATE["hp"] = STATE["max_hp"]
-    l1_spawned = 0
+    stage_spawned = 0
     enemy_shot_timer = FIRST_SHOT_GRACE
     enemy_shot_index = 0
     px, py, _ = STATE["player_pos"]
@@ -272,21 +315,22 @@ def reset_mission():
         STATE["player_pos"][2] = GROUND_Z
         STATE["player_rot"] = 270.0
 
-# Start L1 mission and spawn initial 5 enemies (1 yellow, 4 green)
-def start_l1_mission():
-    global l1_spawned, enemy_shot_timer, enemy_shot_index
-    STATE["mission_stage"] = 1
+# Start mission stage (1 for L1, 2 for L2) with 1 yellow and 4 green enemies
+def start_mission_stage(stage):
+    global stage_spawned, enemy_shot_timer, enemy_shot_index
+    cfg = STAGE_CONFIG[stage]
+    STATE["mission_stage"] = stage
     STATE["mission_enemies"].clear()
     STATE["mission_kills"] = 0
-    STATE["mission_target"] = L1_TOTAL_ENEMIES
-    l1_spawned = 0
+    STATE["mission_target"] = cfg["total"]
+    stage_spawned = 0
     enemy_shot_timer = FIRST_SHOT_GRACE
     enemy_shot_index = 0
-    for i in range(L1_MAX_ACTIVE):
+    for i in range(cfg["max_active"]):
         init_state = "YELLOW" if i < 1 else "GREEN"
-        spawn_l1_enemy(init_state)
+        spawn_stage_enemy(stage, init_state)
 
-# Handle enemy death, promotion, respawn, and L1 completion
+# Handle enemy death, promotion, respawn, and stage progression
 def kill_mission_enemy(enemy):
     was_active = enemy["state"] in ("YELLOW", "RED")
     dead_spot = (enemy["x"], enemy["y"], enemy["z"])
@@ -294,29 +338,40 @@ def kill_mission_enemy(enemy):
         STATE["mission_enemies"].remove(enemy)
     STATE["mission_kills"] += 1
 
+    stage = STATE["mission_stage"]
+    if stage not in STAGE_CONFIG:
+        return
+
     if was_active:
         promote_one_green()
 
-    if STATE["mission_stage"] == 1:
-        if l1_spawned < L1_TOTAL_ENEMIES:
-            spawn_l1_enemy("GREEN", exclude_spot=dead_spot)
-        if STATE["mission_kills"] >= L1_TOTAL_ENEMIES:
-            STATE["mission_stage"] = 2
+    cfg = STAGE_CONFIG[stage]
+    if stage_spawned < cfg["total"]:
+        spawn_stage_enemy(stage, "GREEN", exclude_spot=dead_spot)
 
-# Update L1 enemy pointer states and shooting intervals
-def update_l1_enemies(dt):
+    if STATE["mission_kills"] >= cfg["total"]:
+        if stage == 1:
+            start_mission_stage(2)
+        elif stage == 2:
+            STATE["mission_stage"] = 3
+            STATE["mission_enemies"].clear()
+
+# Update active L1/L2 enemy pointer states and shooting intervals
+def update_mission_enemies(dt):
     global enemy_shot_timer, enemy_shot_index
-    if STATE["mission_stage"] != 1 or not STATE["mission_enemies"]:
+    stage = STATE["mission_stage"]
+    if stage not in STAGE_CONFIG or not STATE["mission_enemies"]:
         return
 
+    cfg = STAGE_CONFIG[stage]
     px, py, _ = STATE["player_pos"]
-    cj_inside = (-2175.0 <= px <= -1125.0 and -1385.0 <= py <= -395.0)
+    cj_in_room = (-2175.0 <= px <= cfg["room_x_max"] and -1385.0 <= py <= -395.0)
 
     for e in STATE["mission_enemies"]:
         if e["flash"] > 0.0:
             e["flash"] = max(0.0, e["flash"] - dt)
 
-    if not cj_inside or STATE["game_over"]:
+    if not cj_in_room or STATE["game_over"]:
         enemy_shot_timer = FIRST_SHOT_GRACE
         return
 
@@ -329,7 +384,7 @@ def update_l1_enemies(dt):
                 e["promoted"] = False
         elif e["state"] == "RED":
             e["red_timer"] += dt
-            if not e["promoted"] and e["red_timer"] >= RED_PROMOTE_DELAY:
+            if not e["promoted"] and e["red_timer"] >= cfg["red_promote"]:
                 e["promoted"] = True
                 promote_one_green()
 
@@ -341,7 +396,7 @@ def update_l1_enemies(dt):
             enemy_shot_index = (enemy_shot_index + 1) % len(reds)
             shooter["flash"] = MUZZLE_FLASH_TIME
             take_damage(1)
-            enemy_shot_timer = ENEMY_SHOT_INTERVAL
+            enemy_shot_timer = cfg["shot_interval"]
     else:
         enemy_shot_timer = FIRST_SHOT_GRACE
 
@@ -355,7 +410,10 @@ def get_mission_hud_text():
         left = STATE["mission_target"] - STATE["mission_kills"]
         return f"L1 Mission | Enemies Left: {left}/{STATE['mission_target']}"
     if STATE["mission_stage"] == 2:
-        return "L1 CLEARED! Proceed to L2"
+        left = STATE["mission_target"] - STATE["mission_kills"]
+        return f"L2 Mission | Enemies Left: {left}/{STATE['mission_target']}"
+    if STATE["mission_stage"] == 3:
+        return "L2 CLEARED! Proceed to Boss Area"
     return ""
 # M2/end
 
@@ -537,7 +595,7 @@ def update_player_and_bullets():
     # M2/start
     if muzzle_flash_timer > 0.0:
         muzzle_flash_timer = max(0.0, muzzle_flash_timer - dt)
-    update_l1_enemies(dt)
+    update_mission_enemies(dt)
     # M2/end
 
     if STATE["vehicle_mode"] == "FOOT":
