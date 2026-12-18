@@ -2380,14 +2380,13 @@ def draw_hideout_dashed_line(x_line, y_start, y_end, z_floor, rgb):
         y += 60.0
     glEnd()
 
-# Draw elevated warehouse second-floor balcony with support pillars and railing
+# Draw elevated warehouse second-floor balcony with support pillars
 def draw_hideout_balcony(x_e, y_n, x_w, y_s, z):
     deck_z = z + 38.0
     deck_top = z + 43.0
     deck_col = (0.36, 0.42, 0.50)
     top_col = (0.45, 0.50, 0.56)
     pillar_col = (0.28, 0.30, 0.34)
-    rail_col = (0.25, 0.30, 0.38)
 
     # Elevated platform deck
     draw_box_quads(x_e, y_n, deck_z, x_w, y_s, deck_top, deck_col, top_col)
@@ -2395,9 +2394,6 @@ def draw_hideout_balcony(x_e, y_n, x_w, y_s, z):
     # Front support pillars
     for py in (y_n + 14.0, (y_n + y_s) / 2.0, y_s - 14.0):
         draw_box_quads(x_e, py - 5.0, z, x_e - 10.0, py + 5.0, deck_z, pillar_col, pillar_col)
-
-    # Front safety railing along east edge
-    draw_box_quads(x_e, y_n, deck_top, x_e - 4.0, y_s, deck_top + 8.0, rail_col, rail_col)
 
 # Draw 3-room grey warehouse enemy hideout with L1, L2, and Boss areas
 def draw_enemy_hideout():
@@ -2421,6 +2417,13 @@ def draw_enemy_hideout():
     glVertex3f(hx_w, hy_n, z + 0.08)
     glVertex3f(hx_w, hy_s, z + 0.08)
     glVertex3f(hx_e, hy_s, z + 0.08)
+
+    # Pale red mission trigger pad outside main entrance
+    glColor3f(0.85, 0.38, 0.38)
+    glVertex3f(-1085.0, -986.0, z + 0.14)
+    glVertex3f(-1125.0, -986.0, z + 0.14)
+    glVertex3f(-1125.0, -866.0, z + 0.14)
+    glVertex3f(-1085.0, -866.0, z + 0.14)
     glEnd()
 
     # Outer north, south, and west walls

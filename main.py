@@ -15,7 +15,7 @@ from npc import init_entities, update_entities, draw_entities
 from player_combat import (
     CROSSHAIR, handle_combat_key, handle_shoot,
     update_player_and_bullets, draw_player_and_bullets,
-    draw_health_bar, get_cj_tpp_camera
+    draw_health_bar, get_cj_tpp_camera, get_mission_hud_text
 )
 from vehicle_cam_cheat import (
     handle_vehicle_cam_key, handle_map_teleport,
@@ -100,6 +100,11 @@ def showScreen():
     gun_txt = f"GUN ({STATE['ammo']}/{STATE['max_ammo']})" if STATE["has_gun"] else "UNARMED"
     draw_text(10, WIN_H - 30, f"HP: {STATE['hp']}/{STATE['max_hp']} | {gun_txt} | Mode: {STATE['vehicle_mode']} | Cam: {STATE['cam_mode']}")
     draw_health_bar()
+    # M2/start
+    mission_txt = get_mission_hud_text()
+    if mission_txt:
+        draw_text(10, WIN_H - 95, mission_txt)
+    # M2/end
     glutSwapBuffers()
 
 def main():
