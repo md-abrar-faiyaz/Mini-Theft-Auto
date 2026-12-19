@@ -340,7 +340,7 @@ def draw_map(cam_pos):
 
 
 
-        draw_jeep(left_x - 1200, top_y + 1012.5, angle=0)
+        draw_jeeps()
 
         
 
@@ -417,6 +417,29 @@ def draw_map(cam_pos):
         # M2/end
 
         draw_airport(door_angle=0.0)   # Pass 90.0 later when you want to animate the gate opening
+
+            # Dummy jetskis on the empty left-side water beside the upper island
+            # Dummy jetskis parked in two neat rows on the empty left-side strip of the upper island
+        jetski_colors = [
+            (0.95, 0.25, 0.20),  # Red
+            (0.15, 0.65, 0.95),  # Blue
+            (0.95, 0.82, 0.15),  # Yellow
+            (0.20, 0.85, 0.40),  # Green
+            (0.95, 0.50, 0.12),  # Orange
+            (0.70, 0.25, 0.90),  # Purple
+            (0.95, 0.40, 0.70),  # Pink
+            (0.20, 0.90, 0.85),  # Cyan
+        ]
+        jetski_spots = []
+        for i in range(8):
+            jy = top_y + 620 + i * 120
+            jetski_spots.append((left_x - 650, jy, 0.0,   jetski_colors[i]))
+            jetski_spots.append((left_x - 780, jy, 180.0, jetski_colors[-(i + 1)]))
+
+        for jx, jy, j_ang, j_col in jetski_spots:
+            draw_jetski(jx, jy, j_ang, j_col)
+
+
 
         # draw_jeep(left_x - 1200, top_y + 1012.5, angle=0)
         draw_jeeps()
@@ -2498,3 +2521,51 @@ def draw_jeeps():
     for i, jeep in enumerate(STATE["traffic_cars"]):
         angle = STATE["t_car_dir"][i]
         draw_jeep(*jeep, angle, t_car_color[i])
+
+def draw_jetski(x, y, angle=0.0, body_color=(0.95, 0.25, 0.20)):
+    """Draws a simple dummy jetski floating on the ocean (z = 1.0)."""
+    quad = gluNewQuadric()
+
+    glPushMatrix()
+    glTranslatef(x, y, 50.1)
+    glRotatef(angle, 0, 0, 1)
+
+    # 1. Lower Hull (wide flat base)
+    glPushMatrix()
+    glTranslatef(0.0, 0.0, 2.0)
+    glScalef(22.0, 10.0, 3.0)
+    glColor3f(0.92, 0.92, 0.95)
+    glutSolidCube(1.0)
+    glPopMatrix()
+
+    # 2. Upper Body / Nose
+    glPushMatrix()
+    glTranslatef(2.0, 0.0, 4.8)
+    glScalef(16.0, 7.0, 3.2)
+    glColor3f(*body_color)
+    glutSolidCube(1.0)
+    glPopMatrix()
+
+    # 3. Seat (dark grey cushion toward the back)
+    glPushMatrix()
+    glTranslatef(-4.5, 0.0, 6.8)
+    glScalef(8.5, 4.2, 1.8)
+    glColor3f(0.15, 0.15, 0.18)
+    glutSolidCube(1.0)
+    glPopMatrix()
+
+    # 4. Handlebar Post & Bar (toward the front)
+    glColor3f(0.20, 0.20, 0.22)
+    glPushMatrix()
+    glTranslatef(5.0, 0.0, 6.0)
+    gluCylinder(quad, 0.8, 0.6, 4.5, 8, 1)
+    glPopMatrix()
+
+    glPushMatrix()
+    glTranslatef(5.0, -3.5, 10.5)
+    glRotatef(-90, 1, 0, 0)
+    gluCylinder(quad, 0.5, 0.5, 7.0, 8, 1)
+    glPopMatrix()
+
+    glPopMatrix()
+

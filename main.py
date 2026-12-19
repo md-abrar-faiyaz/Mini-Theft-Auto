@@ -87,7 +87,7 @@ def showScreen():
 
     glMatrixMode(GL_PROJECTION)
     glLoadIdentity()
-    gluPerspective(FOV_Y, 1.25, 0.5, 8000)
+    gluPerspective(FOV_Y, 1.25, 10, 20000)
     glMatrixMode(GL_MODELVIEW)
     glLoadIdentity()
 

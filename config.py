@@ -40,5 +40,6 @@ STATE = {
     "mission_target": 20,
     # M2/end
     "game_over": False,
+    "busted": False,
     "delT" : 0
 }

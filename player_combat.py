@@ -11,8 +11,9 @@ from config import STATE, WIN_W, WIN_H, FOV_Y
 # M2/start
 from world_map import is_water
 from vehicle_cam_cheat import get_camera_vectors
-from npc import trigger_crime, on_npc_killed
+from npc import trigger_crime, on_npc_killed, npc_body_colors, npc_leg_colors, npc_skin_colors, cop_skin_colors, init_entities
 # M2/end
+
 
 # Constants and player physics state
 CROSSHAIR = [WIN_W // 2, WIN_H // 2]
@@ -208,6 +209,10 @@ def can_move_to(nx, ny):
 def handle_combat_key(key):
     global player_vz
     k = key.lower() if isinstance(key, bytes) else key
+
+    if k == b'g' and STATE["busted"]:
+        restart_game()
+        return
 
     # M2/start
     if k == b'p':
@@ -522,6 +527,8 @@ def update_mission_enemies(dt):
 
 # Return HUD message for mission status or entrance prompt
 def get_mission_hud_text():
+    if STATE["busted"]:
+        return "BUSTED! GAME OVER | Press G to Restart at Grove Street"
     if STATE["game_over"]:
         return "GAME OVER | Press P to Reset Mission"
     if STATE["mission_stage"] == 0 and is_on_entrance_pad():
@@ -699,14 +706,21 @@ def apply_bullet_hit(kind, target):
             kill_mission_enemy(target)
         return
 
-    default_hp = 4 if kind == "cop" else 2
+    default_hp = 3 if kind == "cop" else 1
     target["hp"] = target.get("hp", default_hp) - 1
     tx, ty, _ = get_target_center(target)
     trigger_crime(tx, ty)
     if target["hp"] <= 0:
         group = STATE["cops"] if kind == "cop" else STATE["civilians"]
         if target in group:
+            idx = group.index(target)
             group.remove(target)
+            if kind == "civilian":
+                npc_body_colors.pop(idx)
+                npc_leg_colors.pop(idx)
+                npc_skin_colors.pop(idx)
+            elif kind == "cop":
+                cop_skin_colors.pop(idx)
         on_npc_killed(kind)
 
 # Handle left-click shooting, ammo consumption, muzzle flash, and hit detection
@@ -1089,3 +1103,16 @@ def draw_player_and_bullets():
             draw_enemy_pointer(enemy["x"], enemy["y"], enemy["z"], enemy["state"])
             draw_enemy_hp_dots(enemy["x"], enemy["y"], enemy["z"], enemy["hp"], enemy.get("max_hp", L1_ENEMY_HP))
     # M2/end
+
+def restart_game():
+    """Full restart when caught by police: sends CJ back to Grove Street and resets everything."""
+    reset_mission()
+    STATE["busted"] = False
+    STATE["player_pos"] = [562.5, -1186.0, GROUND_Z]
+    STATE["player_rot"] = 0.0
+    STATE["has_gun"] = False
+    STATE["ammo"] = 0
+    STATE["vehicle_mode"] = "FOOT"
+    STATE["wanted_cops"] = 0
+    STATE["bullets"].clear()
+    init_entities()
