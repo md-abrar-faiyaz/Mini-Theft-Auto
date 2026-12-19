@@ -538,7 +538,10 @@ def get_mission_hud_text():
             return f"BOSS FIGHT | Boss HP: {boss['hp']}/{boss['max_hp']}"
         return "L2 CLEARED! Enter Boss Area between the cover boxes"
     if STATE["mission_stage"] == 4:
-        return "MISSION COMPLETED! Press P to Play Again"
+        px, py, _ = STATE["player_pos"]
+        if -2175.0 <= px <= -1125.0 and -1385.0 <= py <= -395.0:
+            return "MISSION COMPLETED! Press P to Play Again"
+        return ""
     return ""
 # M2/end
 
@@ -994,17 +997,14 @@ def draw_enemy_hp_dots(ex, ey, ez, hp, max_hp):
         cj_quadric = gluNewQuadric()
     spacing = 4.2
     start_y = ey - (max_hp - 1) * spacing * 0.5
-    for i in range(max_hp):
-        if i < hp:
-            glColor3f(0.15, 0.95, 0.25)
-        else:
-            glColor3f(0.35, 0.12, 0.12)
+    glColor3f(0.15, 0.95, 0.25)
+    for i in range(hp):
         glPushMatrix()
         glTranslatef(ex + 4.5, start_y + i * spacing, ez + 1.5)
         gluSphere(cj_quadric, 1.4, 8, 8)
         glPopMatrix()
 
-# Draw 20 Boss HP dots in two neat rows over Boss head
+# Draw remaining Boss HP dots in two neat rows over Boss head
 def draw_boss_hp_dots(ex, ey, ez, hp, max_hp):
     global cj_quadric
     if cj_quadric is None:
@@ -1012,13 +1012,10 @@ def draw_boss_hp_dots(ex, ey, ez, hp, max_hp):
     per_row = 10
     spacing = 4.6
     start_y = ey - (per_row - 1) * spacing * 0.5
-    for i in range(max_hp):
+    glColor3f(0.15, 0.95, 0.25)
+    for i in range(hp):
         row = i // per_row
         col = i % per_row
-        if i < hp:
-            glColor3f(0.15, 0.95, 0.25)
-        else:
-            glColor3f(0.35, 0.12, 0.12)
         glPushMatrix()
         glTranslatef(ex, start_y + col * spacing, ez + 44.0 + row * 4.8)
         gluSphere(cj_quadric, 1.5, 8, 8)
