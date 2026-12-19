@@ -12,10 +12,11 @@ right_x = -(map_width/2)
 left_x = (map_width/2)
 top_y = -(map_height/2)
 bot_y = (map_height/2)
-
+t_car_color = []
 # M2/start
 # Populate all map obstacle rectangles and bridges
 def init_map():
+    global t_car_color
     STATE["buildings"].clear()
     STATE["pools"].clear()
     STATE["trees"].clear()
@@ -226,6 +227,24 @@ def init_map():
     ]:
         STATE["props"].append(crate)
 
+
+    t_car_x = left_x - 975
+    t_car_y1 = top_y + 1012.5
+    t_car_y2 = top_y + 1037.5
+    lane_switch = False
+    for _ in range(9):
+        if not lane_switch:
+            STATE["traffic_cars"].append((t_car_x, t_car_y1))
+            STATE["t_car_dir"].append(180)
+        else:
+            STATE["traffic_cars"].append((t_car_x, t_car_y2))
+            STATE["t_car_dir"].append(0)
+        t_car_color.append((rd.uniform(0,1), rd.uniform(0,1), rd.uniform(0,1)))
+        t_car_x -= 300
+        lane_switch = not lane_switch
+
+    
+
 # Return True if position is outside islands and bridges
 def is_water(x, y):
     walkable = [
@@ -399,7 +418,8 @@ def draw_map(cam_pos):
 
         draw_airport(door_angle=0.0)   # Pass 90.0 later when you want to animate the gate opening
 
-        draw_jeep(left_x - 1200, top_y + 1012.5, angle=0)
+        # draw_jeep(left_x - 1200, top_y + 1012.5, angle=0)
+        draw_jeeps()
         draw_bottom_left_island()
 
         # Left Bridge (aligned with Upper Island Vertical Road 3 & Bottom-Left Skyscraper Road)
@@ -661,7 +681,7 @@ def draw_sky_dome(cam_pos):
     glPopMatrix()
 
 
-def draw_jeep(x, y, angle=0.0, body_color=(color[0], color[1], color[2])):
+def draw_jeep(x, y, angle, body_color):
     """
     Draws a classic open-top Jeep centered at (x, y) on z = 50.1.
     Dimensions: ~32 units long (X), ~15 units wide (Y), ~16 units tall (Z).
@@ -2470,3 +2490,8 @@ def draw_enemy_hideout():
     ]:
         draw_box_quads(x1, y1, z, x2, y2, z + 28.0, cover_col, cover_top)
 # M2/end
+
+def draw_jeeps():
+    for i, jeep in enumerate(STATE["traffic_cars"]):
+        angle = STATE["t_car_dir"][i]
+        draw_jeep(*jeep, angle, t_car_color[i])

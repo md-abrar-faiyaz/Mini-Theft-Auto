@@ -18,6 +18,7 @@ STATE = {
     "civilians": [],
     "cops": [],
     "traffic_cars": [],
+    "t_car_dir": [],
     "bullets": [],
     "cars": [],
     "jetskis": [],
@@ -34,4 +35,5 @@ STATE = {
     "wanted_cops": 0,
     "mission_stage": 0,
     "game_over": False,
+    "delT" : 0
 }

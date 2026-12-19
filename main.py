@@ -8,10 +8,11 @@ from OpenGL.GL import *
 from OpenGL.GLUT import *
 from OpenGL.GLU import *
 import math
+from time import time
 
 from config import STATE, WIN_W, WIN_H, FOV_Y
 from world_map import init_map, draw_map
-from npc import init_entities, update_entities, draw_entities
+from npc import init_entities, update_entities, draw_entities, update_t_cars
 from player_combat import (
     CROSSHAIR, handle_combat_key, handle_shoot,
     update_player_and_bullets, draw_player_and_bullets,
@@ -23,6 +24,8 @@ from vehicle_cam_cheat import (
     draw_vehicles, get_camera_vectors, handle_free_cam_input,
     handle_free_cam_special
 )
+
+prev_time = time()
 
 def draw_text(x, y, text, font=GLUT_BITMAP_HELVETICA_18):
     glColor3f(1, 1, 1)
@@ -65,10 +68,15 @@ def mouseListener(button, state, x, y):
             handle_shoot(x, y)
 
 def idle():
+    global prev_time
+    curr_time = time()
+    STATE["delT"] = curr_time - prev_time
+    prev_time = curr_time
     if not STATE["game_over"]:
         update_vehicles()
         update_player_and_bullets()
         update_entities()
+        update_t_cars()
     glutPostRedisplay()
 
 def showScreen():
