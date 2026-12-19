@@ -19,7 +19,7 @@ from player_combat import (
     draw_health_bar, get_cj_tpp_camera, get_mission_hud_text,
     draw_boss_pointer_hud
 )
-from vehicle_cam_cheat import (
+from vehicle_cam_cheat import (setup_map_projection,
     handle_vehicle_cam_key, handle_map_teleport,
     control_active_vehicle, update_vehicles,
     draw_vehicles, get_camera_vectors, handle_free_cam_input,
@@ -90,6 +90,12 @@ def showScreen():
     gluPerspective(FOV_Y, 1.25, 10, 20000)
     glMatrixMode(GL_MODELVIEW)
     glLoadIdentity()
+    
+    #M3 start
+    if STATE["cam_mode"] == "MAP":      
+        setup_map_projection() 
+    
+    #End
 
     # M2/start
     if STATE["cam_mode"] == "TPP" and STATE["vehicle_mode"] == "FOOT":
@@ -100,7 +106,7 @@ def showScreen():
     gluLookAt(*cam_pos, 
               *look_at, 
               0, 0, 1)
-
+    
     draw_map(cam_pos)
     draw_vehicles()
     draw_entities()
