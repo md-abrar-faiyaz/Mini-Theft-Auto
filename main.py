@@ -20,6 +20,7 @@ from player_combat import (
     draw_boss_pointer_hud
 )
 from vehicle_cam_cheat import (setup_map_projection,
+                               handle_map_special,
     handle_vehicle_cam_key, handle_map_teleport,
     control_active_vehicle, update_vehicles,
     draw_vehicles, get_camera_vectors, handle_free_cam_input,
@@ -58,6 +59,7 @@ def keyboardListener(key, x, y):
 def specialKeyListener(key, x, y):
     handle_free_cam_input(key)
     handle_free_cam_special(key)
+    handle_map_special(key)   # M3: arrow keys orbit the 3D map
     # Optional camera/debug adjustments
     pass
 
