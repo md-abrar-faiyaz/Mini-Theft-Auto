@@ -65,7 +65,7 @@ def specialKeyListener(key, x, y):
 
 def mouseListener(button, state, x, y):
     if button == GLUT_LEFT_BUTTON and state == GLUT_DOWN:
-        if STATE["cam_mode"] == "MAP":
+        if STATE["cam_mode"] in ("MAP", "TOPDOWN"): #M3 changes
             handle_map_teleport(x, y)
         else:
             handle_shoot(x, y)
@@ -94,7 +94,7 @@ def showScreen():
     glLoadIdentity()
     
     #M3 start
-    if STATE["cam_mode"] == "MAP":      
+    if STATE["cam_mode"] in ("MAP", "TOPDOWN"):    
         setup_map_projection() 
     
     #End

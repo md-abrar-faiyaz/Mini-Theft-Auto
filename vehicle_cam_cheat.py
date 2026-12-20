@@ -11,6 +11,11 @@ map_radius = 3800.0   # distance from the city centre
 map_height = 4200.0   # camera height
 prev_cam_mode = "TPP" # camera mode to go back to when M is pressed again
 
+# 2D top-down teleport map settings (T)
+TOP_HEIGHT = 3300.0                       # camera height
+TOP_HALF_H = 1600.0                       # half of the world height shown on screen
+TOP_HALF_W = TOP_HALF_H * WIN_W / WIN_H   # half width, same shape as the window
+
 VEHICLES = []  # Add dicts for cars, jetskis, and helicopter
  
 free_cam_pos = [0.0, 900.0, 250.0]   # Start slightly above Grove St
@@ -21,14 +26,19 @@ def handle_free_cam_input(key):
     
     global free_cam_pos, free_cam_yaw, free_cam_pitch
  
-    # Press 'C' to toggle Free-Roam Fly Camera on/off
-    if key == b'c':
-        STATE["cam_mode"] = "FREE" if STATE["cam_mode"] != "FREE" else "TPP"
+    # C: cycle the camera  TPP -> FREE -> FALLBACK -> TPP
+    if key in (b'c', b'C'):
+        if STATE["cam_mode"] == "FREE":
+            STATE["cam_mode"] = "FALLBACK"
+        elif STATE["cam_mode"] == "FALLBACK":
+            STATE["cam_mode"] = "TPP"
+        else:
+            STATE["cam_mode"] = "FREE"
         return True
- 
+
     if STATE["cam_mode"] != "FREE":
         return False
- 
+
     speed = 30.0       # Fast fly speed for a 5500 x 3000 map
     turn_speed = 5.0
     rad = math.radians(free_cam_yaw)
@@ -63,6 +73,18 @@ def handle_god_mode(k):
         return True     # key was used
     return False        # not our key
 
+def handle_teleport_key(k):
+    # T: toggle the 2D top-down teleport map
+    global prev_cam_mode
+    if k == b't':
+        if STATE["cam_mode"] != "TOPDOWN":
+            prev_cam_mode = STATE["cam_mode"]
+            STATE["cam_mode"] = "TOPDOWN"
+        else:
+            STATE["cam_mode"] = prev_cam_mode
+        return True     # key was used
+    return False        # not our key
+
 def handle_free_cam_special(key):
     global free_cam_pitch
     if STATE["cam_mode"] != "FREE":
@@ -79,6 +101,9 @@ def handle_vehicle_cam_key(key):
     if handle_god_mode(k):      # X
         return
     
+    if handle_teleport_key(k):  # T
+        return
+    
     # M: toggle the top-down map view
     if k == b'm':
         if STATE["cam_mode"] != "MAP":
@@ -89,10 +114,18 @@ def handle_vehicle_cam_key(key):
         return
  
 def setup_map_projection():
-    # Same as main.py's lens, but zoomed in (50 degrees instead of 120)
     glMatrixMode(GL_PROJECTION)
     glLoadIdentity()
-    gluPerspective(MAP_FOV, WIN_W / WIN_H, 10, 20000)
+    
+    if STATE["cam_mode"] == "TOPDOWN":
+        # Flat 2D lens: no perspective, the map looks like a paper map
+        gluOrtho2D(-TOP_HALF_W, TOP_HALF_W, -TOP_HALF_H, TOP_HALF_H)
+        glScalef(1, 1, 1 / 1700.0)     # squeeze depth so the whole city fits
+        glTranslatef(0, 0, 1700.0)     # keep only things below the camera
+        
+    else:
+        # 3D map:
+        gluPerspective(MAP_FOV, WIN_W / WIN_H, 10, 20000)
     glMatrixMode(GL_MODELVIEW)
     glLoadIdentity()
 
@@ -110,9 +143,24 @@ def handle_map_special(key):
     if key == GLUT_KEY_DOWN:
         map_height = max(600, map_height - 100) 
 
+def screen_to_world(mx, my):
+    # 2D map 
+    eye_x = -TOP_HALF_W + (mx / WIN_W) * 2 * TOP_HALF_W   # left,right
+    eye_y = TOP_HALF_H - (my / WIN_H) * 2 * TOP_HALF_H    # top,bottom 
+    # Camera looks down with screen-right = -x and screen-up = -y
+    return -eye_x, -eye_y
+
 def handle_map_teleport(mx, my):
-    # TODO (Member 03): Convert click (mx, my) in MAP mode to world (x, y) and teleport player
-    pass
+    # Left click on the 2D map: move CJ to that point
+    if STATE["cam_mode"] != "TOPDOWN":
+        return
+    wx, wy = screen_to_world(mx, my)
+    STATE["player_pos"][0] = wx
+    STATE["player_pos"][1] = wy
+    STATE["player_pos"][2] = 50.1
+    STATE["vehicle_mode"] = "FOOT"
+    STATE["cam_mode"] = "TPP"
+    print(f"Teleported to ({wx:.0f}, {wy:.0f})")
  
 def control_active_vehicle(key):
     # TODO (Member 03): Handle W/S/A/D driving/piloting for active vehicle
@@ -140,6 +188,11 @@ def get_camera_vectors():
         rad = math.radians(map_angle)
         cam_pos = (map_radius * math.cos(rad), map_radius * math.sin(rad), map_height)
         look_at = (0.0, 0.0, 50.1)          # always look at the city centre
+        return cam_pos, look_at
+    
+    if STATE["cam_mode"] == "TOPDOWN":
+        cam_pos = (0.0, 1.0, TOP_HEIGHT)    # high above the map centre
+        look_at = (0.0, 0.0, 50.1)          # straight down at the ground
         return cam_pos, look_at
  
     px, py, pz = STATE["player_pos"]
@@ -175,7 +228,7 @@ def draw_box(x, y, z, sx, sy, sz, r, g, b, size):
 #map marker
 def draw_map_marker():
     # Big red-and-white dot over CJ so you can find him on the map
-    if STATE["cam_mode"] != "MAP":
+    if STATE["cam_mode"] not in ("MAP", "TOPDOWN"):
         return
     px, py, pz = STATE["player_pos"]
     draw_cylinder(px, py, pz, 1, 0.15, 0.15, 6, 6, 250)   # tall red pole on CJ
