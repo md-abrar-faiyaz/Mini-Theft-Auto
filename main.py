@@ -24,7 +24,7 @@ from vehicle_cam_cheat import (setup_map_projection,
     handle_vehicle_cam_key, handle_map_teleport,
     control_active_vehicle, update_vehicles,
     draw_vehicles, get_camera_vectors, handle_free_cam_input,
-    handle_free_cam_special
+    handle_free_cam_special,get_cheat_hud_text
 )
 
 prev_time = time()
@@ -96,7 +96,6 @@ def showScreen():
     #M3 start
     if STATE["cam_mode"] in ("MAP", "TOPDOWN"):    
         setup_map_projection() 
-    
     #End
 
     # M2/start
@@ -123,6 +122,12 @@ def showScreen():
     if mission_txt:
         draw_text(10, WIN_H - 95, mission_txt)
     # M2/end
+    
+    # M3/start
+    cheat_txt = get_cheat_hud_text()
+    if cheat_txt:
+        draw_text(WIN_W - 190, WIN_H - 30, cheat_txt)   # upore daan kone
+    #end
     glutSwapBuffers()
 
 def main():
