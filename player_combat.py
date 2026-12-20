@@ -1,62 +1,47 @@
-# Player combat and CJ module
+#imports 
 from OpenGL.GL import *
 from OpenGL.GLUT import *
 from OpenGL.GLU import *
 import math
 import time
-# M2/start
 import random
-# M2/end
-from config import STATE, WIN_W, WIN_H, FOV_Y
-# M2/start
-from world_map import is_water
+from config import STATE, WIN_W, WIN_H, FOV_Y  
+from world_map import is_water  #checks ahead water or not
 from vehicle_cam_cheat import get_camera_vectors
 from npc import trigger_crime, on_npc_killed, npc_body_colors, npc_leg_colors, npc_skin_colors, cop_skin_colors, init_entities
-# M2/end
+#mem 1 npc code
 
-
-# Constants and player physics state
-crossh = [WIN_W // 2, WIN_H // 2]
-ground_z = 50.1
+#cj move, grove heal area, walkable area, physics
+crossh = [WIN_W // 2, WIN_H // 2]   #last clicked on screen 
+ground_z = 50.1             #ground height
 move_step = 3.5
-# M2/start
 turn_step = 6.0
-cj_scale = 0.55
-# M2/end
+cj_scale = 0.55  #added later bcz cj was too big 
 jump_speed = 115.0
-gravity = 420.0
-grove_x_min = 657.5
+gravity = 420.0      #basically cj falling speed
+grove_x_min = 657.5    #healing area size
 grove_x_max = 682.5
 grove_y_min = -1206.0
 grove_y_max = -1181.0
-# M2/start
-player_radius = 3.5
-land_rects = [
+player_radius = 3.5        #based on cj center point. to avoid cj half in building 
+land_rects = [          #allowed area to walk 
     (-2200.0, -1401.0, 2200.0, -381.0),
     (100.0, 49.0, 2200.0, 1401.0),
     (-2200.0, 49.0, -100.0, 1401.0),
 ]
-bridge_rects = [
+bridge_rects = [     #bridge area walk
     (800.0, -410.0, 850.0, 65.0),
     (-1100.0, -410.0, -1050.0, 65.0),
 ]
-# M2/end
-
-player_vz = 0.0
+#physics, gun flash, mission 
+player_vz = 0.0     #z axis cj pos
 last_update_time = None
 cj_quadric = None
-# M2/start
 gunflash_time = 0.12
 gunflash_timer = 0.0
 shoot_max_range = 900.0
 hit_radius = 14.0
-entry_area = (-1125.0, -986.0, -1085.0, -866.0)
-l1_total_enemies = 20
-l1_max_active = 5
-l1_enemy_hp = 2
-yellow_delay = 3.5
-turn_red_delay = 5.0
-enemy_shot_interval = 2.0
+entry_area = (-1125.0, -986.0, -1085.0, -866.0)   #hideout entry red ar= 2
 first_shot_wait = 1.0
 balcony_z = ground_z + 43.0
 l1_spawn_spots = [
@@ -91,7 +76,7 @@ l2_spawn_spots = [
     (-1702.0, -755.0, balcony_z),
     (-1702.0, -715.0, balcony_z),
 ]
-stage_config = {
+mission_stage_settings = {
     1: {
         "total": 20,
         "max_active": 5,
@@ -113,13 +98,14 @@ stage_config = {
         "room_x_max": -1482.0,
     },
 }
+#boss, skyscrapper, 
 stage_spawned = 0
 enemy_shot_timer = 0.0
 enemy_shot_index = 0
-boss_scale = cj_scale * 3.0
+boss_scale = cj_scale * 3.0  
 boss_max_hp = 20
-boss_x = -2085.0
-boss_positions_y = [-1085.0, -980.0, -872.0, -767.0]
+boss_x = -2085.0         #boss fixed to one x axis point
+boss_positions_y = [-1085.0, -980.0, -872.0, -767.0]     #boss slides sideway and stops in these y axis dots
 boss_green_time = 3.5
 boss_yellow_time = 3.0
 boss_red_time = 5.0
@@ -134,24 +120,23 @@ sky_cx = 1525.0
 sky_cy = 649.0
 sky_roof_r = 120.0
 sky_roof_z = ground_z + 2800.0
-sky_ground_area = (sky_cx - 245.0, sky_cy - 20.0, sky_cx - 205.0, sky_cy + 20.0)
+sky_ground_area = (sky_cx - 245.0, sky_cy - 20.0, sky_cx - 205.0, sky_cy + 20.0)    #tp areas, nicher taw
 sky_roof_area = (sky_cx - 80.0, sky_cy - 20.0, sky_cx - 40.0, sky_cy + 20.0)
 on_sky_roof = False
 falling_from_roof = False
 fell_dead = False
-# M2/end
 
-# M2/start
-# Check if point is inside a rectangular area with player padding
-def in_rect(nx, ny, x1, y1, x2, y2):
+# AABB rectangle checks, checks and rectangle collides with cj area
+def in_rect(nx, ny, x1, y1, x2, y2):     #AABB overlap check
     min_x, max_x = min(x1, x2), max(x1, x2)
     min_y, max_y = min(y1, y2), max(y1, y2)
     return (min_x - player_radius <= nx <= max_x + player_radius and
             min_y - player_radius <= ny <= max_y + player_radius)
 
-# Convert point, dict, or rect obstacle into a 4-value rectangle
+#put a rectangular area around a object to check collision
+#stretch half width all side to make a rect around object for easy collision check
 def to_rect(item, default_half):
-    if isinstance(item, dict):
+    if type(item) == dict:
         if "pos" in item:
             cx, cy = item["pos"][0], item["pos"][1]
         else:
@@ -165,7 +150,7 @@ def to_rect(item, default_half):
     half = item[2] if len(item) == 3 else default_half
     return (cx - half, cy - half, cx + half, cy + half)
 
-# Check if point is on walkable land or bridge
+# Check cj on walkable land or bridge
 def on_land(nx, ny):
     for x1, y1, x2, y2 in land_rects + bridge_rects + STATE["bridges"]:
         min_x, max_x = min(x1, x2), max(x1, x2)
@@ -175,73 +160,58 @@ def on_land(nx, ny):
             return True
     return False
 
-# Check if CJ can move to target position without entering restricted areas
+# Check if CJ can move in these
 def can_move_to(nx, ny):
     if on_sky_roof:
         return True
     if is_water(nx, ny) or not on_land(nx, ny):
         return False
-
-    # Hideout entrance lock, yellow permanent boss line, and active green stage lines
+    #beofre F, no entry, no entry before level clear, boss yellow line never cross
     if -1385.0 <= ny <= -395.0:
-        if STATE["mission_stage"] == 0 and nx < -1125.0 + player_radius:
+        if STATE["mission_stage"] == 0 and nx < -1125.0 + player_radius: #main
             return False
-        if nx < -1995.0 + player_radius:
+        if nx < -1995.0 + player_radius:     #yellow never
             return False
-        if STATE["mission_stage"] == 1 and nx < -1235.0 + player_radius:
+        if STATE["mission_stage"] == 1 and nx < -1235.0 + player_radius:  #when stagwe 1
             return False
-        if STATE["mission_stage"] == 2 and nx < -1585.0 + player_radius:
+        if STATE["mission_stage"] == 2 and nx < -1585.0 + player_radius:  #when stage 2
             return False
-
     for box in STATE["buildings"] + STATE["pools"] + STATE["fountains"]:
         if in_rect(nx, ny, *to_rect(box, 15.0)):
             return False
-
     for tree in STATE["trees"]:
         if in_rect(nx, ny, *to_rect(tree, 8.0)):
             return False
-
     for prop in STATE["props"]:
         if in_rect(nx, ny, *to_rect(prop, 6.0)):
             return False
-
     for car in STATE["cars"] + STATE["traffic_cars"]:
         if in_rect(nx, ny, *to_rect(car, 16.0)):
             return False
-
-    for copter in STATE["copters"]:
-        if in_rect(nx, ny, *to_rect(copter, 22.0)):
-            return False
-
     return True
-# M2/end
 
-# Handle keyboard inputs for CJ movement, jump, interact, and gun toggle
+# Handle keyboard inputs for CJ movement, jump, interact, gun equip
 def handle_combat_key(key):
     global player_vz
-    k = key.lower() if isinstance(key, bytes) else key
-
+    k = key.lower()
+    #restart gmae G
     if k == b'g' and (STATE["busted"] or fell_dead):
         restart_game()
         return
 
-    # M2/start
     if k == b'p':
         reset_mission()
         return
-    # M2/end
 
     if STATE["game_over"]:
         return
 
     if k == b'f':
         STATE["interact_triggered"] = True
-        # M2/start
         if STATE["mission_stage"] == 0 and is_on_entry_area():
             start_mission_stage(1)
         elif STATE["vehicle_mode"] == "FOOT" and not falling_from_roof:
             handle_skyscraper_teleport()
-        # M2/end
         return
 
     if k == b'r':
@@ -252,7 +222,7 @@ def handle_combat_key(key):
 
     if STATE["vehicle_mode"] != "FOOT":
         return
-
+    #move and make cj face forward
     px, py, pz = STATE["player_pos"]
     rad = math.radians(STATE["player_rot"])
     fx = math.sin(rad)
@@ -264,37 +234,32 @@ def handle_combat_key(key):
     elif k == b's':
         px -= fx * move_step
         py -= fy * move_step
-    # M2/start
     elif k == b'a':
         STATE["player_rot"] = (STATE["player_rot"] + turn_step) % 360.0
         return
     elif k == b'd':
         STATE["player_rot"] = (STATE["player_rot"] - turn_step) % 360.0
         return
-    # M2/end
     elif k == b' ' and not falling_from_roof:
         cur_ground = sky_roof_z if on_sky_roof else ground_z
         if pz <= cur_ground + 0.05:
             player_vz = jump_speed
 
-    # M2/start
     if can_move_to(px, py):
         STATE["player_pos"][0] = px
         STATE["player_pos"][1] = py
-    # M2/end
 
-# M2/start
 # Check if CJ is standing on a rectangular area
 def is_on_area(area):
     px, py, _ = STATE["player_pos"]
     x1, y1, x2, y2 = area
     return min(x1, x2) <= px <= max(x1, x2) and min(y1, y2) <= py <= max(y1, y2)
 
-# Check if CJ is standing on the pale red hideout entry area
+# Check if CJ is standing on the red hideout entry area
 def is_on_entry_area():
     return is_on_area(entry_area)
 
-# Teleport CJ between skyscraper ground area and roof area
+# Teleport CJ between skyscraper ground and roof area
 def handle_skyscraper_teleport():
     global on_sky_roof, player_vz
     if not on_sky_roof and is_on_area(sky_ground_area):
@@ -306,19 +271,19 @@ def handle_skyscraper_teleport():
         player_vz = 0.0
         STATE["player_pos"] = [sky_cx - 225.0, sky_cy, ground_z]
 
-# Pick a random unoccupied spawn spot for the given stage
+# Pick random unused spawn spot for the given stage, avoid last dead spot
 def pick_stage_spot(stage, exclude_spot=None):
-    spots = stage_config[stage]["spots"]
+    spots = mission_stage_settings[stage]["spots"]
     used = {(e["x"], e["y"], e["z"]) for e in STATE["mission_enemies"]}
     options = [s for s in spots if s not in used and s != exclude_spot]
     if not options:
         options = [s for s in spots if s not in used]
     return random.choice(options) if options else spots[0]
 
-# Spawn one enemy for the given mission stage
+# Spawn a enemy in empty place matching iwht mission
 def spawn_stage_enemy(stage, state="GREEN", exclude_spot=None):
     global stage_spawned
-    cfg = stage_config[stage]
+    cfg = mission_stage_settings[stage]
     sx, sy, sz = pick_stage_spot(stage, exclude_spot)
     enemy = {
         "x": sx,
@@ -336,18 +301,18 @@ def spawn_stage_enemy(stage, state="GREEN", exclude_spot=None):
     STATE["mission_enemies"].append(enemy)
     stage_spawned += 1
 
-# Turn one green enemy to yellow if available
+# Turn one green enemy to yellow
 def turn_one_green():
     stage = STATE["mission_stage"]
-    if stage not in stage_config:
+    if stage not in mission_stage_settings:
         return
     greens = [e for e in STATE["mission_enemies"] if e["state"] == "GREEN"]
     if greens:
         chosen = random.choice(greens)
         chosen["state"] = "YELLOW"
-        chosen["timer"] = stage_config[stage]["yellow_delay"]
+        chosen["timer"] = mission_stage_settings[stage]["yellow_delay"]
 
-# Reset mission, clear enemies, restore HP, and place CJ outside if inside hideout
+# Reset mission, clear enemies, restore hp, and place CJ outside if inside hideout
 def reset_mission():
     global stage_spawned, enemy_shot_timer, enemy_shot_index, boss_spawned
     STATE["mission_stage"] = 0
@@ -366,10 +331,10 @@ def reset_mission():
         STATE["player_pos"][2] = ground_z
         STATE["player_rot"] = 270.0
 
-# Start mission stage (1 for L1, 2 for L2) with 1 yellow and 4 green enemies
+# Start mission stage
 def start_mission_stage(stage):
     global stage_spawned, enemy_shot_timer, enemy_shot_index
-    cfg = stage_config[stage]
+    cfg = mission_stage_settings[stage]
     STATE["mission_stage"] = stage
     STATE["mission_enemies"].clear()
     STATE["mission_kills"] = 0
@@ -381,13 +346,13 @@ def start_mission_stage(stage):
         init_state = "YELLOW" if i < 1 else "GREEN"
         spawn_stage_enemy(stage, init_state)
 
-# Check if CJ is behind one of the two Boss cover boxes relative to the Boss
+# Check if CJ is behind boxes
 def is_player_in_boss_cover(boss):
     px, py, _ = STATE["player_pos"]
     bx, by = boss["x"], boss["y"]
     steps = 20
     for i in range(1, steps):
-        u = i / float(steps)
+        u = i / steps
         sx = px + (bx - px) * u
         sy = py + (by - py) * u
         for x1, y1, x2, y2 in boss_cover_boxes:
@@ -395,7 +360,7 @@ def is_player_in_boss_cover(boss):
                 return True
     return False
 
-# Spawn the Boss at a random one of the 4 fixed positions
+# Spawn the Boss at a random pos b2n 4 pos
 def spawn_boss():
     global boss_spawned, enemy_shot_timer
     boss_spawned = True
@@ -423,7 +388,7 @@ def spawn_boss():
     STATE["mission_target"] = 1
     enemy_shot_timer = boss_shot_interval
 
-# Update Boss trigger, Green/Yellow/Red cycle, sideways sliding, and cover-checked shooting
+# Update Boss shotting, sliding, behind box cover
 def update_boss(dt):
     global enemy_shot_timer
     if STATE["mission_stage"] != 3 or STATE["game_over"]:
@@ -476,10 +441,10 @@ def update_boss(dt):
         if boss["timer"] <= 0.0:
             boss["state"] = "GREEN"
             boss["timer"] = boss_green_time
-            other_ys = [y for y in boss_positions_y if abs(y - boss["y"]) > 1.0]
+            other_ys = [y for y in boss_positions_y if y != boss["y"]]
             boss["target_y"] = random.choice(other_ys)
 
-# Handle enemy death, turn, respawn, and stage progression
+#check for enemy kill, respawn and next level proggression
 def kill_mission_enemy(enemy):
     if enemy.get("is_boss"):
         if enemy in STATE["mission_enemies"]:
@@ -495,13 +460,13 @@ def kill_mission_enemy(enemy):
     STATE["mission_kills"] += 1
 
     stage = STATE["mission_stage"]
-    if stage not in stage_config:
+    if stage not in mission_stage_settings:
         return
 
     if was_active:
         turn_one_green()
 
-    cfg = stage_config[stage]
+    cfg = mission_stage_settings[stage]
     if stage_spawned < cfg["total"]:
         spawn_stage_enemy(stage, "GREEN", exclude_spot=dead_spot)
 
@@ -512,14 +477,14 @@ def kill_mission_enemy(enemy):
             STATE["mission_stage"] = 3
             STATE["mission_enemies"].clear()
 
-# Update active L1/L2 enemy pointer states and shooting intervals
+# Update pointer over enemy
 def update_mission_enemies(dt):
     global enemy_shot_timer, enemy_shot_index
     stage = STATE["mission_stage"]
-    if stage not in stage_config or not STATE["mission_enemies"]:
+    if stage not in mission_stage_settings or not STATE["mission_enemies"]:
         return
 
-    cfg = stage_config[stage]
+    cfg = mission_stage_settings[stage]
     px, py, _ = STATE["player_pos"]
     cj_in_room = (-2175.0 <= px <= cfg["room_x_max"] and -1385.0 <= py <= -395.0)
 
@@ -556,7 +521,7 @@ def update_mission_enemies(dt):
     else:
         enemy_shot_timer = first_shot_wait
 
-# Return HUD message for mission status or entrance prompt
+# Texts based on interaction 
 def get_mission_hud_text():
     if fell_dead:
         return "FELL FROM ROOF! GAME OVER | Press G to Start Over"
@@ -587,9 +552,8 @@ def get_mission_hud_text():
             return "MISSION COMPLETED! Press P to Play Again"
         return ""
     return ""
-# M2/end
 
-# Apply damage to CJ respecting god mode
+# damage and game over logic
 def take_damage(amount=1):
     if STATE["god_mode"] or STATE["game_over"]:
         return
@@ -597,22 +561,21 @@ def take_damage(amount=1):
     if STATE["hp"] <= 0:
         STATE["game_over"] = True
 
-# M2/start
-# Check if point is on one of the hideout elevated balcony footprints
+# to spawn at edge of balcony
 def is_balcony_box(box):
     x1, y1, x2, y2 = box
     bx_min, bx_max = min(x1, x2), max(x1, x2)
-    return (abs(bx_min - (-1468.0)) < 1.0 and abs(bx_max - (-1345.0)) < 1.0) or (
-        abs(bx_min - (-1818.0)) < 1.0 and abs(bx_max - (-1695.0)) < 1.0
+    return (bx_min == -1468.0 and bx_max == -1345.0) or (
+        bx_min == -1818.0 and bx_max == -1695.0
     )
 
-# Check if a 3D line segment between camera and target is blocked by walls or cover
+# check if point of sight in blocked
 def has_line_of_sight(start_pt, end_pt):
     ax, ay, az = start_pt
     bx, by, bz = end_pt
     steps = 24
     for i in range(1, steps):
-        u = i / float(steps)
+        u = i / steps
         sx = ax + (bx - ax) * u
         sy = ay + (by - ay) * u
         sz = az + (bz - az) * u
@@ -631,7 +594,7 @@ def has_line_of_sight(start_pt, end_pt):
                     return False
     return True
 
-# Build 3D world ray from active camera through clicked screen pixel
+# makes a 3D ray of shooting based on 2D mouse click by using camera FOV
 def get_click_ray(mx, my):
     if STATE["cam_mode"] == "TPP" and STATE["vehicle_mode"] == "FOOT":
         cam_pos, look_at = get_cj_tpp_camera()
@@ -642,25 +605,22 @@ def get_click_ray(mx, my):
     fy = look_at[1] - cam_pos[1]
     fz = look_at[2] - cam_pos[2]
     flen = math.sqrt(fx * fx + fy * fy + fz * fz)
-    if flen < 1e-6:
+    if flen == 0:
         return cam_pos, (0.0, -1.0, 0.0)
     fx, fy, fz = fx / flen, fy / flen, fz / flen
-
-    # Camera right = normalize(fwd x world_up(0,0,1))
     rx, ry, rz = fy, -fx, 0.0
     rlen = math.sqrt(rx * rx + ry * ry)
-    if rlen < 1e-6:
+    if rlen == 0:
         rx, ry, rz = 1.0, 0.0, 0.0
     else:
         rx, ry, rz = rx / rlen, ry / rlen, 0.0
 
-    # Camera up = right x fwd
     ux = ry * fz - rz * fy
     uy = rz * fx - rx * fz
     uz = rx * fy - ry * fx
 
-    ndc_x = (2.0 * mx / float(WIN_W)) - 1.0
-    ndc_y = 1.0 - (2.0 * my / float(WIN_H))
+    ndc_x = (2.0 * mx / WIN_W) - 1.0
+    ndc_y = 1.0 - (2.0 * my / WIN_H)
     tan_y = math.tan(math.radians(FOV_Y / 2.0))
     tan_x = tan_y * 1.25
 
@@ -670,7 +630,6 @@ def get_click_ray(mx, my):
     dlen = math.sqrt(dx * dx + dy * dy + dz * dz)
     return cam_pos, (dx / dlen, dy / dlen, dz / dlen)
 
-# Extract target center (x, y, z) for any character dict
 def get_target_center(target):
     if "pos" in target:
         tx, ty = target["pos"][0], target["pos"][1]
@@ -680,7 +639,7 @@ def get_target_center(target):
         tz = target.get("z", ground_z)
     return (tx, ty, tz + 7.5)
 
-# Find closest visible character hit by the click ray
+# Find closest object ot be hit by bullet 
 def find_shot_target(cam_pos, ray_dir):
     ox, oy, oz = cam_pos
     dx, dy, dz = ray_dir
@@ -696,8 +655,6 @@ def find_shot_target(cam_pos, ray_dir):
     ]
     for kind, group in groups:
         for obj in group:
-            if not isinstance(obj, dict):
-                continue
             tx, ty, tz = get_target_center(obj)
             radius = obj.get("hit_radius", hit_radius)
             z_offsets = (6.0, 18.0, 30.0) if obj.get("is_boss") else (0.0, 10.0)
@@ -724,7 +681,7 @@ def find_shot_target(cam_pos, ray_dir):
 
     return best_hit
 
-# Apply 1 bullet damage to the hit character
+# Apply damage to the hit character
 def apply_bullet_hit(kind, target):
     global enemy_shot_timer
     if kind == "mission":
@@ -763,7 +720,7 @@ def apply_bullet_hit(kind, target):
                 cop_skin_colors.pop(idx)
         on_npc_killed(kind)
 
-# Handle left-click shooting, ammo consumption, muzzle flash, and hit detection
+# gun, shoot, bullet logic
 def handle_shoot(mx, my):
     global gunflash_timer
     if STATE["game_over"] or STATE["vehicle_mode"] != "FOOT":
@@ -779,9 +736,7 @@ def handle_shoot(mx, my):
     hit = find_shot_target(cam_pos, ray_dir)
     if hit is not None:
         apply_bullet_hit(hit[0], hit[1])
-# M2/end
-
-# Update CJ jump physics, skyscraper roof fall, and Grove Street health reset
+# CJ jump, roof fall, health reset update
 def update_player_and_bullets():
     global player_vz, last_update_time, gunflash_timer
     global on_sky_roof, falling_from_roof, fell_dead
@@ -792,42 +747,36 @@ def update_player_and_bullets():
     dt = min(now - last_update_time, 0.05)
     last_update_time = now
 
-    # M2/start
     if gunflash_timer > 0.0:
         gunflash_timer = max(0.0, gunflash_timer - dt)
     update_mission_enemies(dt)
     update_boss(dt)
-    # M2/end
 
     if STATE["vehicle_mode"] == "FOOT":
         px, py, pz = STATE["player_pos"]
-        # M2/start
         if on_sky_roof and math.hypot(px - sky_cx, py - sky_cy) > sky_roof_r:
             on_sky_roof = False
             falling_from_roof = True
         cur_ground = sky_roof_z if on_sky_roof else ground_z
-        # M2/end
         if pz > cur_ground or player_vz > 0.0:
             pz += player_vz * dt
             player_vz -= gravity * dt
             if pz <= cur_ground:
                 pz = cur_ground
                 player_vz = 0.0
-                # M2/start
                 if falling_from_roof:
                     falling_from_roof = False
                     if not STATE["god_mode"]:
                         STATE["hp"] = 0
                         STATE["game_over"] = True
                         fell_dead = True
-                # M2/end
             STATE["player_pos"][2] = pz
 
     px, py, _ = STATE["player_pos"]
     if grove_x_min <= px <= grove_x_max and grove_y_min <= py <= grove_y_max:
         STATE["hp"] = STATE["max_hp"]
 
-# Draw CJ character model
+# Draw CJ
 def draw_cj():
     global cj_quadric
     if STATE["vehicle_mode"] != "FOOT":
@@ -839,11 +788,9 @@ def draw_cj():
     glPushMatrix()
     glTranslatef(px, py, pz)
     glRotatef(STATE["player_rot"], 0, 0, 1)
-    # M2/start
     glScalef(cj_scale, cj_scale, cj_scale)
-    # M2/end
 
-    # Navy blue legs
+    #legs
     glColor3f(0.0, 0.05, 0.55)
     for lx in (-2.2, 2.2):
         glPushMatrix()
@@ -852,7 +799,7 @@ def draw_cj():
         glutSolidCube(1.0)
         glPopMatrix()
 
-    # White rectangular torso
+    # body
     glColor3f(0.96, 0.96, 0.96)
     glPushMatrix()
     glTranslatef(0.0, 0.0, 12.8)
@@ -860,8 +807,7 @@ def draw_cj():
     glutSolidCube(1.0)
     glPopMatrix()
 
-    # M2/start
-    # Brown rectangular arms and pistol when equipped
+    # arm
     glColor3f(0.55, 0.32, 0.14)
     glPushMatrix()
     glTranslatef(6.0, 0.0, 12.75)
@@ -870,14 +816,14 @@ def draw_cj():
     glPopMatrix()
 
     if STATE["has_gun"]:
-        # Right arm raised forward holding gun
+        # Right arm with gun
         glPushMatrix()
         glTranslatef(-6.0, -4.25, 15.5)
         glScalef(2.6, 8.5, 2.8)
         glutSolidCube(1.0)
         glPopMatrix()
 
-        # Pistol grip and forward barrel
+        # gun
         glColor3f(0.32, 0.32, 0.32)
         glPushMatrix()
         glTranslatef(-6.0, -8.0, 15.8)
@@ -891,7 +837,7 @@ def draw_cj():
         glutSolidCube(1.0)
         glPopMatrix()
 
-        # Yellow muzzle flash dot at gun tip
+        # gun flash
         if gunflash_timer > 0.0:
             glColor3f(1.0, 0.92, 0.15)
             glPushMatrix()
@@ -904,9 +850,8 @@ def draw_cj():
         glScalef(2.6, 2.8, 8.5)
         glutSolidCube(1.0)
         glPopMatrix()
-    # M2/end
 
-    # Round brown head
+    #head
     glColor3f(0.55, 0.32, 0.14)
     glPushMatrix()
     glTranslatef(0.0, 0.0, 21.0)
@@ -915,7 +860,7 @@ def draw_cj():
 
     glPopMatrix()
 
-# Draw 10-division green health bar HUD
+# green health bar
 def draw_health_bar():
     glMatrixMode(GL_PROJECTION)
     glPushMatrix()
@@ -933,23 +878,14 @@ def draw_health_bar():
     gap = 2
     max_hp = STATE["max_hp"]
     hp = STATE["hp"]
-    total_w = max_hp * seg_w + (max_hp - 1) * gap
 
-    # M2/start
-    # Health bar dark frame
+    # Health segments
     glBegin(GL_QUADS)
-    glColor3f(0.12, 0.12, 0.12)
-    glVertex3f(start_x - 4, start_y - 4, 0.98)
-    glVertex3f(start_x + total_w + 4, start_y - 4, 0.98)
-    glVertex3f(start_x + total_w + 4, start_y + seg_h + 4, 0.98)
-    glVertex3f(start_x - 4, start_y + seg_h + 4, 0.98)
-
-    # Ten individual health segments
     for i in range(max_hp):
         x1 = start_x + i * (seg_w + gap)
         x2 = x1 + seg_w
         if i < hp:
-            glColor3f(0.12, 0.85, 0.22)
+            glColor3f(0.06, 0.55, 0.14)
         else:
             glColor3f(0.28, 0.28, 0.28)
         glVertex3f(x1, start_y, 0.99)
@@ -957,15 +893,13 @@ def draw_health_bar():
         glVertex3f(x2, start_y + seg_h, 0.99)
         glVertex3f(x1, start_y + seg_h, 0.99)
     glEnd()
-    # M2/end
 
     glPopMatrix()
     glMatrixMode(GL_PROJECTION)
     glPopMatrix()
     glMatrixMode(GL_MODELVIEW)
 
-# M2/start
-# Draw mobster enemy model holding pistol by default
+# Draw enemy with gun
 def draw_enemy(ex, ey, ez, erot, flash=0.0, scale=cj_scale, is_boss=False):
     global cj_quadric
     if cj_quadric is None:
@@ -976,7 +910,7 @@ def draw_enemy(ex, ey, ez, erot, flash=0.0, scale=cj_scale, is_boss=False):
     glRotatef(erot, 0, 0, 1)
     glScalef(scale, scale, scale)
 
-    # Black legs
+    # legs
     glColor3f(0.06, 0.06, 0.06) if is_boss else glColor3f(0.10, 0.10, 0.10)
     for lx in (-2.2, 2.2):
         glPushMatrix()
@@ -985,7 +919,7 @@ def draw_enemy(ex, ey, ez, erot, flash=0.0, scale=cj_scale, is_boss=False):
         glutSolidCube(1.0)
         glPopMatrix()
 
-    # Muted red torso (darker crimson for Boss)
+    # body
     glColor3f(0.45, 0.06, 0.08) if is_boss else glColor3f(0.68, 0.16, 0.16)
     glPushMatrix()
     glTranslatef(0.0, 0.0, 12.8)
@@ -993,7 +927,7 @@ def draw_enemy(ex, ey, ez, erot, flash=0.0, scale=cj_scale, is_boss=False):
     glutSolidCube(1.0)
     glPopMatrix()
 
-    # Muted red arms with right arm raised holding pistol
+    #right arm with gun
     glPushMatrix()
     glTranslatef(6.0, 0.0, 12.75)
     glScalef(2.6, 2.8, 8.5)
@@ -1006,7 +940,7 @@ def draw_enemy(ex, ey, ez, erot, flash=0.0, scale=cj_scale, is_boss=False):
     glutSolidCube(1.0)
     glPopMatrix()
 
-    # Dark gray pistol in right hand
+    # gun
     glColor3f(0.32, 0.32, 0.32)
     glPushMatrix()
     glTranslatef(-6.0, -8.0, 15.8)
@@ -1020,7 +954,7 @@ def draw_enemy(ex, ey, ez, erot, flash=0.0, scale=cj_scale, is_boss=False):
     glutSolidCube(1.0)
     glPopMatrix()
 
-    # Enemy muzzle flash dot when shooting
+    # gun lfahs
     if flash > 0.0:
         glColor3f(1.0, 0.92, 0.15)
         glPushMatrix()
@@ -1028,7 +962,7 @@ def draw_enemy(ex, ey, ez, erot, flash=0.0, scale=cj_scale, is_boss=False):
         gluSphere(cj_quadric, 1.5, 10, 10)
         glPopMatrix()
 
-    # Light skin round head
+    # head
     glColor3f(0.92, 0.76, 0.64)
     glPushMatrix()
     glTranslatef(0.0, 0.0, 21.0)
@@ -1037,7 +971,7 @@ def draw_enemy(ex, ey, ez, erot, flash=0.0, scale=cj_scale, is_boss=False):
 
     glPopMatrix()
 
-# Draw downward-pointing 2D triangle pointer above enemy
+# pointer
 def draw_enemy_pointer(ex, ey, ez, state):
     if state == "RED":
         glColor3f(0.95, 0.15, 0.15)
@@ -1056,7 +990,7 @@ def draw_enemy_pointer(ex, ey, ez, state):
     glVertex3f(ex, ey, z_tip)
     glEnd()
 
-# Draw small HP dots under enemy feet
+# Enemy HP
 def draw_enemy_hp_dots(ex, ey, ez, hp, max_hp):
     global cj_quadric
     if cj_quadric is None:
@@ -1070,7 +1004,7 @@ def draw_enemy_hp_dots(ex, ey, ez, hp, max_hp):
         gluSphere(cj_quadric, 1.4, 8, 8)
         glPopMatrix()
 
-# Draw remaining Boss HP dots in two neat rows over Boss head
+# Boss hp
 def draw_boss_hp_dots(ex, ey, ez, hp, max_hp):
     global cj_quadric
     if cj_quadric is None:
@@ -1087,7 +1021,7 @@ def draw_boss_hp_dots(ex, ey, ez, hp, max_hp):
         gluSphere(cj_quadric, 1.5, 8, 8)
         glPopMatrix()
 
-# Draw fixed borderless Boss state pointer under CJ on screen while Boss is alive
+# Boss pointer state
 def draw_boss_pointer_hud():
     if STATE["mission_stage"] != 3 or not boss_spawned or not STATE["mission_enemies"]:
         return
@@ -1130,19 +1064,17 @@ def draw_boss_pointer_hud():
     glPopMatrix()
     glMatrixMode(GL_MODELVIEW)
 
-# Return close GTA-style third-person camera behind CJ on foot
+# Camera behind CJ GTA style
 def get_cj_tpp_camera():
     px, py, pz = STATE["player_pos"]
     rad = math.radians(STATE["player_rot"])
     cam_pos = (px - 26.0 * math.sin(rad), py + 26.0 * math.cos(rad), pz + 21.0)
     look_at = (px + 35.0 * math.sin(rad), py - 35.0 * math.cos(rad), pz + 11.0)
     return cam_pos, look_at
-# M2/end
 
 # Draw player and bullets entry point
 def draw_player_and_bullets():
     draw_cj()
-    # M2/start
     for enemy in STATE["mission_enemies"]:
         if enemy.get("is_boss"):
             draw_enemy(enemy["x"], enemy["y"], enemy["z"], enemy["rot"], enemy["flash"], boss_scale, True)
@@ -1151,7 +1083,6 @@ def draw_player_and_bullets():
             draw_enemy(enemy["x"], enemy["y"], enemy["z"], enemy["rot"], enemy["flash"])
             draw_enemy_pointer(enemy["x"], enemy["y"], enemy["z"], enemy["state"])
             draw_enemy_hp_dots(enemy["x"], enemy["y"], enemy["z"], enemy["hp"], enemy.get("max_hp", l1_enemy_hp))
-    # M2/end
 
 def restart_game():
     """Full restart when caught by police: sends CJ back to Grove Street and resets everything."""
@@ -1169,6 +1100,6 @@ def restart_game():
     STATE["vehicle_mode"] = "FOOT"
     STATE["wanted_cops"] = 0
     STATE["bullets"].clear()
-    STATE["god_mode"] = False     # M3 for turning off cheats
-    STATE["cam_mode"] = "TPP"     # M3 back to the normal cam
+    STATE["god_mode"] = False     
+    STATE["cam_mode"] = "TPP"    
     init_entities()

@@ -13,12 +13,13 @@ from time import time
 from config import STATE, WIN_W, WIN_H, FOV_Y
 from world_map import init_map, draw_map
 from npc import init_entities, update_entities, draw_entities, update_t_cars
+#M2/start
 from player_combat import (
     crossh, handle_combat_key, handle_shoot,
     update_player_and_bullets, draw_player_and_bullets,
     draw_health_bar, get_cj_tpp_camera, get_mission_hud_text,
     draw_boss_pointer_hud
-)
+)#M2/end
 from vehicle_cam_cheat import (setup_map_projection,
                                handle_map_special,
     handle_vehicle_cam_key, handle_map_teleport,
