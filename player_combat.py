@@ -18,17 +18,17 @@ from npc import trigger_crime, on_npc_killed, npc_body_colors, npc_leg_colors, n
 # Constants and player physics state
 CROSSHAIR = [WIN_W // 2, WIN_H // 2]
 GROUND_Z = 50.1
-MOVE_STEP = 9.0
+MOVE_STEP = 3.5
 # M2/start
 TURN_STEP = 6.0
 CJ_SCALE = 0.55
 # M2/end
 JUMP_SPEED = 115.0
 GRAVITY = 420.0
-GROVE_X_MIN = 325.0
-GROVE_X_MAX = 790.0
-GROVE_Y_MIN = -1376.0
-GROVE_Y_MAX = -961.0
+GROVE_X_MIN = 657.5
+GROVE_X_MAX = 682.5
+GROVE_Y_MIN = -1206.0
+GROVE_Y_MAX = -1181.0
 # M2/start
 PLAYER_RADIUS = 3.5
 LAND_RECTS = [
@@ -130,6 +130,15 @@ BOSS_COVER_BOXES = [
     (-1925.0, -890.0, -1903.0, -785.0),
 ]
 boss_spawned = False
+SKY_CX = 1525.0
+SKY_CY = 649.0
+SKY_ROOF_R = 120.0
+SKY_ROOF_Z = GROUND_Z + 2800.0
+SKY_GROUND_PAD = (SKY_CX - 245.0, SKY_CY - 20.0, SKY_CX - 205.0, SKY_CY + 20.0)
+SKY_ROOF_PAD = (SKY_CX - 80.0, SKY_CY - 20.0, SKY_CX - 40.0, SKY_CY + 20.0)
+on_sky_roof = False
+falling_from_roof = False
+fell_dead = False
 # M2/end
 
 # M2/start
@@ -168,6 +177,8 @@ def on_land(nx, ny):
 
 # Check if CJ can move to target position without entering restricted areas
 def can_move_to(nx, ny):
+    if on_sky_roof:
+        return True
     if is_water(nx, ny) or not on_land(nx, ny):
         return False
 
@@ -210,7 +221,7 @@ def handle_combat_key(key):
     global player_vz
     k = key.lower() if isinstance(key, bytes) else key
 
-    if k == b'g' and STATE["busted"]:
+    if k == b'g' and (STATE["busted"] or fell_dead):
         restart_game()
         return
 
@@ -228,6 +239,8 @@ def handle_combat_key(key):
         # M2/start
         if STATE["mission_stage"] == 0 and is_on_entrance_pad():
             start_mission_stage(1)
+        elif STATE["vehicle_mode"] == "FOOT" and not falling_from_roof:
+            handle_skyscraper_teleport()
         # M2/end
         return
 
@@ -259,8 +272,10 @@ def handle_combat_key(key):
         STATE["player_rot"] = (STATE["player_rot"] - TURN_STEP) % 360.0
         return
     # M2/end
-    elif k == b' ' and pz <= GROUND_Z + 0.05:
-        player_vz = JUMP_SPEED
+    elif k == b' ' and not falling_from_roof:
+        cur_ground = SKY_ROOF_Z if on_sky_roof else GROUND_Z
+        if pz <= cur_ground + 0.05:
+            player_vz = JUMP_SPEED
 
     # M2/start
     if can_move_to(px, py):
@@ -269,11 +284,27 @@ def handle_combat_key(key):
     # M2/end
 
 # M2/start
+# Check if CJ is standing on a rectangular pad
+def is_on_pad(pad):
+    px, py, _ = STATE["player_pos"]
+    x1, y1, x2, y2 = pad
+    return min(x1, x2) <= px <= max(x1, x2) and min(y1, y2) <= py <= max(y1, y2)
+
 # Check if CJ is standing on the pale red hideout entrance pad
 def is_on_entrance_pad():
-    px, py, _ = STATE["player_pos"]
-    x1, y1, x2, y2 = ENTRANCE_PAD
-    return min(x1, x2) <= px <= max(x1, x2) and min(y1, y2) <= py <= max(y1, y2)
+    return is_on_pad(ENTRANCE_PAD)
+
+# Teleport CJ between skyscraper ground pad and roof pad
+def handle_skyscraper_teleport():
+    global on_sky_roof, player_vz
+    if not on_sky_roof and is_on_pad(SKY_GROUND_PAD):
+        on_sky_roof = True
+        player_vz = 0.0
+        STATE["player_pos"] = [SKY_CX, SKY_CY, SKY_ROOF_Z]
+    elif on_sky_roof and is_on_pad(SKY_ROOF_PAD):
+        on_sky_roof = False
+        player_vz = 0.0
+        STATE["player_pos"] = [SKY_CX - 225.0, SKY_CY, GROUND_Z]
 
 # Pick a random unoccupied spawn spot for the given stage
 def pick_stage_spot(stage, exclude_spot=None):
@@ -527,10 +558,16 @@ def update_mission_enemies(dt):
 
 # Return HUD message for mission status or entrance prompt
 def get_mission_hud_text():
+    if fell_dead:
+        return "FELL FROM ROOF! GAME OVER | Press G to Start Over"
     if STATE["busted"]:
         return "BUSTED! GAME OVER | Press G to Restart at Grove Street"
     if STATE["game_over"]:
         return "GAME OVER | Press P to Reset Mission"
+    if not on_sky_roof and is_on_pad(SKY_GROUND_PAD):
+        return "Press F to Go to Skyscraper Roof"
+    if on_sky_roof and is_on_pad(SKY_ROOF_PAD):
+        return "Press F to Return to Ground"
     if STATE["mission_stage"] == 0 and is_on_entrance_pad():
         return "Press F to Enter Hideout (Start L1)"
     if STATE["mission_stage"] == 1:
@@ -744,9 +781,10 @@ def handle_shoot(mx, my):
         apply_bullet_hit(hit[0], hit[1])
 # M2/end
 
-# Update CJ jump physics and Grove Street health reset
+# Update CJ jump physics, skyscraper roof fall, and Grove Street health reset
 def update_player_and_bullets():
     global player_vz, last_update_time, muzzle_flash_timer
+    global on_sky_roof, falling_from_roof, fell_dead
     now = time.time()
     if last_update_time is None:
         last_update_time = now
@@ -762,13 +800,27 @@ def update_player_and_bullets():
     # M2/end
 
     if STATE["vehicle_mode"] == "FOOT":
-        pz = STATE["player_pos"][2]
-        if pz > GROUND_Z or player_vz > 0.0:
+        px, py, pz = STATE["player_pos"]
+        # M2/start
+        if on_sky_roof and math.hypot(px - SKY_CX, py - SKY_CY) > SKY_ROOF_R:
+            on_sky_roof = False
+            falling_from_roof = True
+        cur_ground = SKY_ROOF_Z if on_sky_roof else GROUND_Z
+        # M2/end
+        if pz > cur_ground or player_vz > 0.0:
             pz += player_vz * dt
             player_vz -= GRAVITY * dt
-            if pz <= GROUND_Z:
-                pz = GROUND_Z
+            if pz <= cur_ground:
+                pz = cur_ground
                 player_vz = 0.0
+                # M2/start
+                if falling_from_roof:
+                    falling_from_roof = False
+                    if not STATE["god_mode"]:
+                        STATE["hp"] = 0
+                        STATE["game_over"] = True
+                        fell_dead = True
+                # M2/end
             STATE["player_pos"][2] = pz
 
     px, py, _ = STATE["player_pos"]
@@ -1103,8 +1155,13 @@ def draw_player_and_bullets():
 
 def restart_game():
     """Full restart when caught by police: sends CJ back to Grove Street and resets everything."""
+    global on_sky_roof, falling_from_roof, fell_dead, player_vz
     reset_mission()
     STATE["busted"] = False
+    on_sky_roof = False
+    falling_from_roof = False
+    fell_dead = False
+    player_vz = 0.0
     STATE["player_pos"] = [562.5, -1186.0, GROUND_Z]
     STATE["player_rot"] = 0.0
     STATE["has_gun"] = False

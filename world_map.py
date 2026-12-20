@@ -2262,6 +2262,23 @@ def draw_skyscraper_200(cx, cy, z=50.1):
         # Flat circular plane covering the top of each tier
         draw_circle_plane(cx, cy, z2, r, roof_col, segments=32)
 
+    # M2/start
+    # Light blue ground and roof teleport pads for skyscraper
+    top_z = z + base_h + 2 * tier_h + 0.25
+    glBegin(GL_QUADS)
+    glColor3f(0.35, 0.78, 0.98)
+    glVertex3f(cx - 245.0, cy - 20.0, z + 0.16)
+    glVertex3f(cx - 205.0, cy - 20.0, z + 0.16)
+    glVertex3f(cx - 205.0, cy + 20.0, z + 0.16)
+    glVertex3f(cx - 245.0, cy + 20.0, z + 0.16)
+
+    glVertex3f(cx - 80.0, cy - 20.0, top_z)
+    glVertex3f(cx - 40.0, cy - 20.0, top_z)
+    glVertex3f(cx - 40.0, cy + 20.0, top_z)
+    glVertex3f(cx - 80.0, cy + 20.0, top_z)
+    glEnd()
+    # M2/end
+
 def draw_bottom_left_island():
     z = 50.1
 
