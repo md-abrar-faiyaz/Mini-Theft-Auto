@@ -210,21 +210,49 @@ def enter_car(i):
     update_vehicles()                  # remove from obsticle
     print("Entered Gari", i)
 
-def handle_car_key(k):
-    # F enter car
+def exit_car():
+    global cholonto_gari
+    from player_combat import can_move_to   # circular import erate function er vitore
+    gari = VEHICLES[cholonto_gari]
+    rad = math.radians(gari["rot"])
+    fx, fy = math.sin(rad), -math.cos(rad)  # samner dik
+    sx, sy = -fy, fx                        # Sider dik
     
+    jayga = [(25 * sx, 25 * sy), (-25 * sx, -25 * sy), (-30 * fx, -30 * fy), (30 * fx, 30 * fy)]
+    for ox, oy in jayga:
+        nx, ny = gari["x"] + ox, gari["y"] + oy
+        if can_move_to(nx, ny):
+            STATE["player_pos"][0] = nx
+            STATE["player_pos"][1] = ny
+            STATE["player_pos"][2] = 50.1
+            STATE["vehicle_mode"] = "FOOT"      # cj showed up
+            STATE["cam_mode"] = "TPP"
+            cholonto_gari = None
+            print("Gari theke namlam")
+            return
+    print("Namar jayga nai")
+
+def handle_car_key(k):
+    # F: enter exit 
     if STATE["game_over"]:
         return False
-    
-    if k == b'f' and STATE["vehicle_mode"] == "FOOT":
-        i = find_near_car()
-        if i is not None:
-            enter_car(i)
+
+    if k == b'f':
+        if STATE["vehicle_mode"] == "CAR":
+            exit_car()                      # gari te thakle -> namo
+        elif STATE["vehicle_mode"] == "FOOT":
+            i = find_near_car()             # hete thakle -> kache gari khujo
+            if i is not None:
+                enter_car(i)
         return True
-    
+
     if STATE["vehicle_mode"] == "CAR":
+        if k == b'v':
+            # V: gari te TPP <-> FPP
+            STATE["cam_mode"] = "FPP" if STATE["cam_mode"] == "TPP" else "TPP"
+            return True
         return control_active_vehicle(k)
-    
+
     return False
 #vehicle controls
 def control_active_vehicle(k):
@@ -253,7 +281,9 @@ def control_active_vehicle(k):
     else:
         return False            
 
-    if car_can_move(x, y, rot): 
+    lege = not car_can_move(gari["x"], gari["y"], gari["rot"])
+    
+    if car_can_move(x, y, rot, traffic=not lege):
         gari["x"], gari["y"], gari["rot"] = x, y, rot
         
     return True
@@ -271,14 +301,19 @@ def car_corners(x, y, rot): #wall collission
             
     return dot
 
-def car_can_move(x, y, rot): #collision
-    
+def car_can_move(x, y, rot, traffic=True):
+
     from player_combat import can_move_to   # circular import erate function er vitore
+    jeep_list = STATE["traffic_cars"]
+    if not traffic:
+        STATE["traffic_cars"] = []          # check er somoy jeep gula ke lukai
+    thik_ache = True
     for px, py in car_corners(x, y, rot):
         if not can_move_to(px, py):
-            return False
-        
-    return True
+            thik_ache = False
+            break
+    STATE["traffic_cars"] = jeep_list       # jeep gula abar ferot
+    return thik_ache
  
 def update_vehicles():
     run = STATE["vehicle_mode"] == "CAR" and cholonto_gari is not None
@@ -317,11 +352,20 @@ def get_camera_vectors():
         look_at = (0.0, 0.0, 50.1)          # straight down at the ground
         return cam_pos, look_at
 
-    if STATE["vehicle_mode"] == "CAR" and STATE["cam_mode"] == "TPP":
-        
+    if STATE["vehicle_mode"] == "CAR" and STATE["cam_mode"] == "FPP":
+        # gari er ekdom samne (bumper), gari dekha jabe na, clear view
         gari = VEHICLES[cholonto_gari]
         rad = math.radians(gari["rot"])
-        fx, fy = math.sin(rad), -math.cos(rad)      
+        fx, fy = math.sin(rad), -math.cos(rad)
+        cam_pos = (gari["x"] + 12 * fx, gari["y"] + 12 * fy, gari["z"] + 19)
+        look_at = (gari["x"] + 100 * fx, gari["y"] + 100 * fy, gari["z"] + 8)
+        return cam_pos, look_at
+
+    if STATE["vehicle_mode"] == "CAR" and STATE["cam_mode"] == "TPP":
+        # gari er pichone ar upore
+        gari = VEHICLES[cholonto_gari]
+        rad = math.radians(gari["rot"])
+        fx, fy = math.sin(rad), -math.cos(rad)
         cam_pos = (gari["x"] - 50 * fx, gari["y"] - 50 * fy, gari["z"] + 24)
         look_at = (gari["x"] + 30 * fx, gari["y"] + 30 * fy, gari["z"] + 8)
         return cam_pos, look_at
