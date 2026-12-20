@@ -259,12 +259,9 @@ def is_water(x, y):
 # M2/end
 
 def draw_map(cam_pos):
-    # TODO (Member 01): Draw sky, ocean, island, river, bridges, Grove St, buildings, airport, trees
-    # Placeholder ground quad so the template runs immediately:
     draw_sky_dome(free_cam_pos)
-    # draw_water()
     draw_ocean(z=0.0)
-    # draw_land()
+    
     vehicle_mode = STATE["vehicle_mode"]
     if free_cam_pos[2] < 50.1 or vehicle_mode == "JETSKI":
         draw_road(left_x-900, top_y+1000, left_x-3800, top_y+1050, True)
@@ -730,6 +727,7 @@ def draw_jeep(x, y, angle, body_color):
         glTranslatef(0, 0, -1.2)
         glColor3f(0.10, 0.10, 0.10)
         gluCylinder(quad, 3.5, 3.5, 2.4, 12, 2)
+        glTranslatef(0, 0, 1.2)
         glColor3f(0.75, 0.75, 0.78)
         gluSphere(quad, 1.8, 8, 8)
         glPopMatrix()
