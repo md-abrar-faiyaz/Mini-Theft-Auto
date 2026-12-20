@@ -22,12 +22,12 @@ COP_RESET_SPOT = (left_x - 3500.0, top_y + 995.0, 90.0)  # Horizontal walkway, f
 npc_quadric = None
 
 SKIN_TONES = [
-    (0.55, 0.32, 0.14),  # Brown
-    (0.95, 0.85, 0.72),  # Cream White
+    (0.55, 0.32, 0.14),  
+    (0.95, 0.85, 0.72),  
 ]
 COP_SKIN_TONES = [
-    (0.95, 0.85, 0.72),  # White
-    (0.18, 0.13, 0.10),  # Black
+    (0.95, 0.85, 0.72),  
+    (0.18, 0.13, 0.10),  
 ]
 
 # Separate parallel color lists (just like t_car_color in world_map.py)
@@ -374,9 +374,6 @@ def update_t_cars():
         elif angle == 90 and not (t_car_y + 10 < p_y < t_car_y + 20 and t_car_x + 10 > p_x > t_car_x - 10):
             t_car_y += DEL_T * 150
 
-        # ==========================================================
-        # 1. UPPER ISLAND - MAIN HORIZONTAL ROAD (y ~ top_y + 1012.5)
-        # ==========================================================
         # Going West (180): Left turn into Motel vertical road at left_x - 3812.5
         if left_x - 3825 < t_car_x < left_x - 3790 and t_car_y == top_y + 1012.5 and angle == 180:
             t_car_x = left_x - 3812.5
@@ -427,9 +424,6 @@ def update_t_cars():
             t_car_y += 25
             STATE["t_car_dir"][i] = 90
 
-        # ==========================================================
-        # 2. UPPER ISLAND - VERTICAL ROADS (DEAD ENDS -> U-TURN)
-        # ==========================================================
         # Top dead ends (y <= top_y + 50) -> U-turn to South (270)
         elif t_car_y < top_y + 560 and angle == 270:
             t_car_x -= 25
@@ -453,9 +447,6 @@ def update_t_cars():
             t_car_x -= 25
             STATE["t_car_dir"][i] = 180
 
-        # ==========================================================
-        # 3. LEFT BRIDGE & BOTTOM-LEFT ISLAND (SKYSCRAPER ROAD)
-        # ==========================================================
         # Bottom-Left Parking Lot dead end -> U-turn North (90) back over Left Bridge
         elif left_x - 1950 < t_car_x < left_x - 1900 and t_car_y == top_y + 1037.5 and angle == 0:
             t_car_x = left_x - 1937.5
@@ -473,9 +464,6 @@ def update_t_cars():
             t_car_x += 25
             STATE["t_car_dir"][i] = 0
 
-        # ==========================================================
-        # 4. RIGHT BRIDGE & BOTTOM-RIGHT ISLAND (AIRPORT LOOP)
-        # ==========================================================
         # Crossing Right Bridge South (90) into Airport Top Perimeter Road -> turn West (180)
         elif t_car_x == left_x - 3837.5 and top_y + 2000 < t_car_y and angle == 90:
             t_car_y = top_y + 2012.5

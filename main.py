@@ -108,7 +108,7 @@ def showScreen():
               *look_at, 
               0, 0, 1)
     
-    draw_map(cam_pos)
+    draw_map()
     draw_vehicles()
     draw_entities()
     draw_player_and_bullets()

@@ -258,159 +258,96 @@ def is_water(x, y):
     return True
 # M2/end
 
-def draw_map(cam_pos):
+def draw_map():
     draw_sky_dome()
     draw_ocean()
     
-    vehicle_mode = STATE["vehicle_mode"]
-    if free_cam_pos[2] < 50.1 or vehicle_mode == "JETSKI":
-        # horizontal road
-        draw_road(left_x-900, top_y+1000, left_x-3800, top_y+1050, True)
+    
+    draw_land1()
+    draw_land2()
+    draw_land3()
 
-        # vertical roads from left to right (upper island)
-        draw_road(left_x-900, top_y+550, left_x-950, top_y+1570, False)
-        draw_road(left_x-1400, top_y+550, left_x-1450, top_y+1570, False)
-        draw_road(left_x-1900, top_y+1050, left_x-1950, top_y+1570, False)
-        draw_road(left_x-2900, top_y+550, left_x-2950, top_y+1570, False)
-        draw_road(left_x-3800, top_y+550, left_x-3850, top_y+1570, False)
+    # horizontal road
+    draw_road(left_x-900, top_y+1000, left_x-3800, top_y+1050, True)
 
-        # horizontal walk way
-        draw_walk_way(left_x-950, top_y+990, left_x-3800, top_y+1000)
-        draw_walk_way(left_x-950, top_y+1050, left_x-3800, top_y+1060)
-        
-        # vertical walk ways
-        draw_walk_way(left_x-890, top_y+550, left_x-900, top_y+1570)   
-        draw_walk_way(left_x-950, top_y+550, left_x-960, top_y+1570)   
-        
-        draw_walk_way(left_x-1390, top_y+550, left_x-1400, top_y+1570) 
-        draw_walk_way(left_x-1450, top_y+550, left_x-1460, top_y+1570) 
-        
-        draw_walk_way(left_x-1890, top_y+1050, left_x-1900, top_y+1570)
-        draw_walk_way(left_x-1950, top_y+1050, left_x-1960, top_y+1570)
-        
-        draw_walk_way(left_x-2890, top_y+550, left_x-2900, top_y+1570) 
-        draw_walk_way(left_x-2950, top_y+550, left_x-2960, top_y+1570) 
-        
-        draw_walk_way(left_x-3790, top_y+550, left_x-3800, top_y+1570) 
-        draw_walk_way(left_x-3850, top_y+550, left_x-3860, top_y+1570)
-        
-        x = left_x-950
-        for i in range(6):
-            if i != 0:
-                x += -500
-            if i == 2 or i == 3:
-                continue
-            if i == 5:
-                x += 100
-            draw_living_house(x - 225, top_y + 775)
+    # vertical roads from left to right (upper island)
+    draw_road(left_x-900, top_y+550, left_x-950, top_y+1570, False)
+    draw_road(left_x-1400, top_y+550, left_x-1450, top_y+1570, False)
+    draw_road(left_x-1900, top_y+1050, left_x-1950, top_y+1570, False)
+    draw_road(left_x-2900, top_y+550, left_x-2950, top_y+1570, False)
+    draw_road(left_x-3800, top_y+550, left_x-3850, top_y+1570, False)
 
-        mid_split_x = left_x - 2425   # divider of grove street and park
-        draw_grove_street(left_x - 1960, top_y + 575, mid_split_x, top_y + 990)
-        draw_green_park(mid_split_x, top_y + 575, left_x - 2890, top_y + 990)
+    # horizontal walk way
+    draw_walk_way(left_x-950, top_y+990, left_x-3800, top_y+1000)
+    draw_walk_way(left_x-950, top_y+1050, left_x-3800, top_y+1060)
+    
+    # vertical walk ways
+    draw_walk_way(left_x-890, top_y+550, left_x-900, top_y+1570)   
+    draw_walk_way(left_x-950, top_y+550, left_x-960, top_y+1570)   
+    
+    draw_walk_way(left_x-1390, top_y+550, left_x-1400, top_y+1570) 
+    draw_walk_way(left_x-1450, top_y+550, left_x-1460, top_y+1570) 
+    
+    draw_walk_way(left_x-1890, top_y+1050, left_x-1900, top_y+1570)
+    draw_walk_way(left_x-1950, top_y+1050, left_x-1960, top_y+1570)
+    
+    draw_walk_way(left_x-2890, top_y+550, left_x-2900, top_y+1570) 
+    draw_walk_way(left_x-2950, top_y+550, left_x-2960, top_y+1570) 
+    
+    draw_walk_way(left_x-3790, top_y+550, left_x-3800, top_y+1570) 
+    draw_walk_way(left_x-3850, top_y+550, left_x-3860, top_y+1570)
+    
+    x = left_x-950
+    for i in range(6):
+        if i != 0:
+            x += -500
+        if i == 2 or i == 3:
+            continue
+        if i == 5:
+            x += 100
+        draw_living_house(x - 225, top_y + 775)
 
-        draw_police_station(left_x - 960, top_y + 1060, left_x - 1390, top_y + 1545)
-        draw_hospital(left_x - 1460, top_y + 1060, left_x - 1890, top_y + 1545)
-        draw_school(left_x - 1960, top_y + 1060, left_x - 2890, top_y + 1545)
-        draw_motel(left_x - 2960, top_y + 1060, left_x - 3790, top_y + 1545)
-        # M2/start
-        draw_enemy_hideout()
-        # M2/end
-        draw_airport(door_angle=0)
-        draw_bottom_left_island()
+    mid_split_x = left_x - 2425   # divider of grove street and park
+    draw_grove_street(left_x - 1960, top_y + 575, mid_split_x, top_y + 990)
+    draw_green_park(mid_split_x, top_y + 575, left_x - 2890, top_y + 990)
 
-        draw_jeeps()
+    draw_police_station(left_x - 960, top_y + 1060, left_x - 1390, top_y + 1545)
+    draw_hospital(left_x - 1460, top_y + 1060, left_x - 1890, top_y + 1545)
+    draw_school(left_x - 1960, top_y + 1060, left_x - 2890, top_y + 1545)
+    draw_motel(left_x - 2960, top_y + 1060, left_x - 3790, top_y + 1545)
+    # M2/start
+    draw_enemy_hideout()
+    # M2/end
+    draw_airport(door_angle=0)
 
-        draw_land1()
-        draw_land2()
-        draw_land3()
-        draw_bridge(left_x - 1900.0, left_x - 1950.0, top_y + 1545.0, top_y + 2000.0)
-        draw_bridge(right_x + 1700.0, right_x + 1650.0, top_y + 1545.0, top_y + 2000.0)
-    else:
-        draw_land1()
-        draw_land2()
-        draw_land3()
+    draw_airport(door_angle=0)   
+    jetski_colors = [
+        (0.95, 0.25, 0.20),  
+        (0.15, 0.65, 0.95),  
+        (0.95, 0.82, 0.15),  
+        (0.20, 0.85, 0.40),  
+        (0.95, 0.50, 0.12),  
+        (0.70, 0.25, 0.90),  
+        (0.95, 0.40, 0.70),  
+        (0.20, 0.90, 0.85),  
+    ]
+    jetski_spots = []
+    for i in range(8):
+        jy = top_y + 620 + i * 120
+        jetski_spots.append((left_x - 650, jy, 0,   jetski_colors[i]))
+        jetski_spots.append((left_x - 780, jy, 180, jetski_colors[-(i + 1)]))
 
-        # horizontal road
-        draw_road(left_x-900, top_y+1000, left_x-3800, top_y+1050, True)
+    for jx, jy, j_ang, j_col in jetski_spots:
+        draw_jetski(jx, jy, j_ang, j_col)
 
-        # vertical roads from left to right (upper island)
-        draw_road(left_x-900, top_y+550, left_x-950, top_y+1570, False)
-        draw_road(left_x-1400, top_y+550, left_x-1450, top_y+1570, False)
-        draw_road(left_x-1900, top_y+1050, left_x-1950, top_y+1570, False)
-        draw_road(left_x-2900, top_y+550, left_x-2950, top_y+1570, False)
-        draw_road(left_x-3800, top_y+550, left_x-3850, top_y+1570, False)
+    draw_jeeps()
+    draw_bottom_left_island()
 
-        # horizontal walk way
-        draw_walk_way(left_x-950, top_y+990, left_x-3800, top_y+1000)
-        draw_walk_way(left_x-950, top_y+1050, left_x-3800, top_y+1060)
-        
-        # vertical walk ways
-        draw_walk_way(left_x-890, top_y+550, left_x-900, top_y+1570)   
-        draw_walk_way(left_x-950, top_y+550, left_x-960, top_y+1570)   
-        
-        draw_walk_way(left_x-1390, top_y+550, left_x-1400, top_y+1570) 
-        draw_walk_way(left_x-1450, top_y+550, left_x-1460, top_y+1570) 
-        
-        draw_walk_way(left_x-1890, top_y+1050, left_x-1900, top_y+1570)
-        draw_walk_way(left_x-1950, top_y+1050, left_x-1960, top_y+1570)
-        
-        draw_walk_way(left_x-2890, top_y+550, left_x-2900, top_y+1570) 
-        draw_walk_way(left_x-2950, top_y+550, left_x-2960, top_y+1570) 
-        
-        draw_walk_way(left_x-3790, top_y+550, left_x-3800, top_y+1570) 
-        draw_walk_way(left_x-3850, top_y+550, left_x-3860, top_y+1570)
-        
-        x = left_x-950
-        for i in range(6):
-            if i != 0:
-                x += -500
-            if i == 2 or i == 3:
-                continue
-            if i == 5:
-                x += 100
-            draw_living_house(x - 225, top_y + 775)
+    # Left Bridge 
+    draw_bridge(left_x - 1900, left_x - 1950, top_y + 1545, top_y + 2000)
 
-        mid_split_x = left_x - 2425   # divider of grove street and park
-        draw_grove_street(left_x - 1960, top_y + 575, mid_split_x, top_y + 990)
-        draw_green_park(mid_split_x, top_y + 575, left_x - 2890, top_y + 990)
-
-        draw_police_station(left_x - 960, top_y + 1060, left_x - 1390, top_y + 1545)
-        draw_hospital(left_x - 1460, top_y + 1060, left_x - 1890, top_y + 1545)
-        draw_school(left_x - 1960, top_y + 1060, left_x - 2890, top_y + 1545)
-        draw_motel(left_x - 2960, top_y + 1060, left_x - 3790, top_y + 1545)
-        # M2/start
-        draw_enemy_hideout()
-        # M2/end
-        draw_airport(door_angle=0)
-
-        draw_airport(door_angle=0)   
-        jetski_colors = [
-            (0.95, 0.25, 0.20),  
-            (0.15, 0.65, 0.95),  
-            (0.95, 0.82, 0.15),  
-            (0.20, 0.85, 0.40),  
-            (0.95, 0.50, 0.12),  
-            (0.70, 0.25, 0.90),  
-            (0.95, 0.40, 0.70),  
-            (0.20, 0.90, 0.85),  
-        ]
-        jetski_spots = []
-        for i in range(8):
-            jy = top_y + 620 + i * 120
-            jetski_spots.append((left_x - 650, jy, 0,   jetski_colors[i]))
-            jetski_spots.append((left_x - 780, jy, 180, jetski_colors[-(i + 1)]))
-
-        for jx, jy, j_ang, j_col in jetski_spots:
-            draw_jetski(jx, jy, j_ang, j_col)
-
-        draw_jeeps()
-        draw_bottom_left_island()
-
-        # Left Bridge 
-        draw_bridge(left_x - 1900, left_x - 1950, top_y + 1545, top_y + 2000)
-
-        # Right Bridge 
-        draw_bridge(right_x + 1700, right_x + 1650, top_y + 1545, top_y + 2000)
+    # Right Bridge 
+    draw_bridge(right_x + 1700, right_x + 1650, top_y + 1545, top_y + 2000)
 
 
 def draw_ocean():
@@ -503,18 +440,13 @@ def draw_sky_dome():
 
 
 def draw_jeep(x, y, angle, body_color):
-    """
-    Draws a classic open-top Jeep centered at (x, y) on z = 50.1.
-    Dimensions: ~32 units long (X), ~15 units wide (Y), ~16 units tall (Z).
-    Fits cleanly inside a single 25-unit lane of a 50-unit two-way road.
-    """
     quad = gluNewQuadric()
 
     glPushMatrix()
     glTranslatef(x, y, 50.1)
     glRotatef(angle, 0, 0, 1)
 
-    # 1. Four Off-Road Tires + Rims (Radius = 3.5, total width across tires = 15.0)
+    # wheels with rim
     wheel_positions = [
         (10.0, -6.3),   # Front-left
         (10.0,  6.3),   # Front-right
@@ -533,7 +465,7 @@ def draw_jeep(x, y, angle, body_color):
         gluSphere(quad, 1.8, 8, 8)
         glPopMatrix()
 
-    # 2. Lower Chassis / Tub (30 long x 13 wide x 4 tall)
+    # body
     glPushMatrix()
     glTranslatef(0.0, 0.0, 5.8)
     glScalef(30.0, 13.0, 4.0)
@@ -541,7 +473,7 @@ def draw_jeep(x, y, angle, body_color):
     glutSolidCube(1.0)
     glPopMatrix()
 
-    # 3. Front Engine Hood (+X side)
+    # hood
     glPushMatrix()
     glTranslatef(9.0, 0.0, 9.0)
     glScalef(11.0, 12.2, 3.2)
@@ -549,22 +481,7 @@ def draw_jeep(x, y, angle, body_color):
     glutSolidCube(1.0)
     glPopMatrix()
 
-    # 4. Open-Top Cargo Bed Walls & Rear Tailgate
-    for sy in (-5.5, 5.5):
-        glPushMatrix()
-        glTranslatef(-6.5, sy, 9.2)
-        glScalef(17.0, 1.8, 2.8)
-        glColor3f(*body_color)
-        glutSolidCube(1.0)
-        glPopMatrix()
-    glPushMatrix()
-    glTranslatef(-14.2, 0.0, 9.2)
-    glScalef(1.8, 12.8, 2.8)
-    glColor3f(*body_color)
-    glutSolidCube(1.0)
-    glPopMatrix()
-
-    # 5. Front Seats
+    # seats
     glColor3f(0.22, 0.16, 0.12)
     for sy in (-3.0, 3.0):
         glPushMatrix()
@@ -573,15 +490,7 @@ def draw_jeep(x, y, angle, body_color):
         glutSolidCube(1.0)
         glPopMatrix()
 
-    # 6. Windshield Frame + Glass
-    glPushMatrix()
-    glTranslatef(3.5, 0.0, 12.8)
-    glRotatef(-12, 0, 1, 0)
-    glScalef(1.0, 12.4, 5.0)
-    glColor3f(*body_color)
-    glutSolidCube(1.0)
-    glPopMatrix()
-
+    # glass
     glPushMatrix()
     glTranslatef(3.55, 0.0, 13.0)
     glRotatef(-12, 0, 1, 0)
@@ -590,20 +499,7 @@ def draw_jeep(x, y, angle, body_color):
     glutSolidCube(1.0)
     glPopMatrix()
 
-    # 7. Rear Roll Bar
-    glColor3f(0.15, 0.15, 0.15)
-    for ry in (-5.5, 5.5):
-        glPushMatrix()
-        glTranslatef(-8.5, ry, 10.2)
-        gluCylinder(quad, 0.55, 0.55, 5.5, 8, 1)
-        glPopMatrix()
-    glPushMatrix()
-    glTranslatef(-8.5, -5.5, 15.6)
-    glRotatef(-90, 1, 0, 0)
-    gluCylinder(quad, 0.55, 0.55, 11.0, 8, 1)
-    glPopMatrix()
-
-    # 8. Rear Spare Tire (-X)
+    # rear spare tire
     glPushMatrix()
     glTranslatef(-15.8, 0.0, 8.5)
     glRotatef(90, 0, 1, 0)
@@ -613,7 +509,7 @@ def draw_jeep(x, y, angle, body_color):
     gluSphere(quad, 1.6, 8, 8)
     glPopMatrix()
 
-    # 9. Front Bumper, Headlights & Taillights
+    # bumber and lights
     glPushMatrix()
     glTranslatef(15.5, 0.0, 4.6)
     glScalef(1.6, 13.8, 1.6)
@@ -639,128 +535,109 @@ def draw_jeep(x, y, angle, body_color):
 
 
 def draw_living_house(x, y, wall_color=(0.96, 0.96, 0.96), wood_roof=(34/255, 41/255, 47/255)):
-    """
-    Draws a complete 450 x 400 residential lot centered at (x, y) on z = 50.1:
-    - Green grass lawn + stone walkway & driveway
-    - One-story living house with pitched wooden roof, porch, door & windows
-    - Attached 2-car garage with driveway
-    - Swimming pool with stone border & turquoise water
-    - Landscaped garden with flowerbeds & trees
-    """
     quad = gluNewQuadric()
-    hw, hd = 220.0, 195.0   # Fits cleanly inside the 450 x 400 fenced plot
+    hw, hd = 220.0, 195.0   
 
     glPushMatrix()
     glTranslatef(x, y, 50.1)
 
-    # ==========================================================
-    # 1. REALISTIC LOT PLANE (Green Lawn + Walkway & Driveway)
-    # ==========================================================
     glBegin(GL_QUADS)
-    # Base Lawn (Rich natural grass green, z = 0.05)
+    # grass
     glColor3f(0.24, 0.48, 0.18)
-    glVertex3f(-hw, -hd, 0.05); glVertex3f(hw, -hd, 0.05)
-    glVertex3f(hw, hd, 0.05);   glVertex3f(-hw, hd, 0.05)
+    glVertex3f(-hw, -hd, 0.05)
+    glVertex3f(hw, -hd, 0.05)
+    glVertex3f(hw, hd, 0.05)   
+    glVertex3f(-hw, hd, 0.05)
 
-    # Lighter manicured front lawn patch (z = 0.08)
-    glColor3f(0.29, 0.55, 0.21)
-    glVertex3f(-20, 20, 0.08);  glVertex3f(205, 20, 0.08)
-    glVertex3f(205, 185, 0.08); glVertex3f(-20, 185, 0.08)
-
-    # Garage Concrete Driveway (leading from garage to bottom/road edge +Y, z = 0.15)
+    # garage drive way
     glColor3f(0.64, 0.63, 0.60)
-    glVertex3f(-175, 45, 0.15); glVertex3f(-85, 45, 0.15)
-    glVertex3f(-85, hd, 0.15);  glVertex3f(-175, hd, 0.15)
+    glVertex3f(-175, 45, 0.15) 
+    glVertex3f(-85, 45, 0.15)
+    glVertex3f(-85, hd, 0.15)  
+    glVertex3f(-175, hd, 0.15)
 
-    # Front Entrance Stone Walkway (connecting driveway to front porch, z = 0.15)
-    glColor3f(0.74, 0.71, 0.65)
-    glVertex3f(-85, 85, 0.15);  glVertex3f(25, 85, 0.15)
-    glVertex3f(25, 112, 0.15);  glVertex3f(-85, 112, 0.15)
 
-    # Side Walkway to Garden & Pool (z = 0.15)
-    glVertex3f(25, -110, 0.15); glVertex3f(48, -110, 0.15)
-    glVertex3f(48, 112, 0.15);  glVertex3f(25, 112, 0.15)
     glEnd()
 
-    # ==========================================================
-    # 2. ONE-STORY LIVING HOUSE (Center-Left: x in [-75, 85], y in [-25, 85])
-    # ==========================================================
+   
     hx1, hx2 = -75.0, 85.0
     hy1, hy2 = -25.0, 85.0
     wall_h = 32.0
     roof_peak = 50.0
     hy_mid = (hy1 + hy2) / 2.0
 
-    # House Foundation / Porch Slab (z = 0.2)
+    # house floor
     glBegin(GL_QUADS)
     glColor3f(0.55, 0.53, 0.50)
-    glVertex3f(hx1 - 4, hy1 - 4, 0.2);  glVertex3f(hx2 + 4, hy1 - 4, 0.2)
-    glVertex3f(hx2 + 4, hy2 + 12, 0.2); glVertex3f(hx1 - 4, hy2 + 12, 0.2)
+    glVertex3f(hx1 - 4, hy1 - 4, 0.2) 
+    glVertex3f(hx2 + 4, hy1 - 4, 0.2)
+    glVertex3f(hx2 + 4, hy2 + 12, 0.2) 
+    glVertex3f(hx1 - 4, hy2 + 12, 0.2)
 
-    # Four Exterior Walls
     glColor3f(*wall_color)
-    # Front wall (+Y)
-    glVertex3f(hx1, hy2, 0.2);    glVertex3f(hx2, hy2, 0.2)
-    glVertex3f(hx2, hy2, wall_h); glVertex3f(hx1, hy2, wall_h)
-    # Back wall (-Y)
-    glVertex3f(hx1, hy1, 0.2);    glVertex3f(hx2, hy1, 0.2)
-    glVertex3f(hx2, hy1, wall_h); glVertex3f(hx1, hy1, wall_h)
-    # Left wall (-X)
-    glVertex3f(hx1, hy1, 0.2);    glVertex3f(hx1, hy2, 0.2)
-    glVertex3f(hx1, hy2, wall_h); glVertex3f(hx1, hy1, wall_h)
-    # Right wall (+X)
-    glVertex3f(hx2, hy1, 0.2);    glVertex3f(hx2, hy2, 0.2)
-    glVertex3f(hx2, hy2, wall_h); glVertex3f(hx2, hy1, wall_h)
+    # front wall 
+    glVertex3f(hx1, hy2, 0.2)  
+    glVertex3f(hx2, hy2, 0.2)
+    glVertex3f(hx2, hy2, wall_h)
+    glVertex3f(hx1, hy2, wall_h)
+    # back wall 
+    glVertex3f(hx1, hy1, 0.2)  
+    glVertex3f(hx2, hy1, 0.2)
+    glVertex3f(hx2, hy1, wall_h)
+    glVertex3f(hx1, hy1, wall_h)
+    # left wall 
+    glVertex3f(hx1, hy1, 0.2)
+    glVertex3f(hx1, hy2, 0.2)
+    glVertex3f(hx1, hy2, wall_h)
+    glVertex3f(hx1, hy1, wall_h)
+    # right wall
+    glVertex3f(hx2, hy1, 0.2)  
+    glVertex3f(hx2, hy2, 0.2)
+    glVertex3f(hx2, hy2, wall_h)
+    glVertex3f(hx2, hy1, wall_h)
 
-    # Front Wooden Door (offset +0.3 outside hy2)
+    # door
     glColor3f(0.35, 0.18, 0.07)
-    glVertex3f(-12, hy2 + 0.3, 0.2);  glVertex3f(12, hy2 + 0.3, 0.2)
-    glVertex3f(12, hy2 + 0.3, 21.0);  glVertex3f(-12, hy2 + 0.3, 21.0)
+    glVertex3f(-12, hy2 + 0.3, 0.2)
+    glVertex3f(12, hy2 + 0.3, 0.2)
+    glVertex3f(12, hy2 + 0.3, 21.0) 
+    glVertex3f(-12, hy2 + 0.3, 21.0)
 
-    # Front & Back Glass Windows
+    # windows
     glColor3f(0.62, 0.84, 0.95)
     for wx in (-48.0, 48.0):
-        # Front windows
-        glVertex3f(wx - 14, hy2 + 0.3, 10.0); glVertex3f(wx + 14, hy2 + 0.3, 10.0)
-        glVertex3f(wx + 14, hy2 + 0.3, 23.0); glVertex3f(wx - 14, hy2 + 0.3, 23.0)
-        # Back windows facing pool
-        glVertex3f(wx - 14, hy1 - 0.3, 10.0); glVertex3f(wx + 14, hy1 - 0.3, 10.0)
-        glVertex3f(wx + 14, hy1 - 0.3, 23.0); glVertex3f(wx - 14, hy1 - 0.3, 23.0)
+        glVertex3f(wx - 14, hy2 + 0.3, 10.0) 
+        glVertex3f(wx + 14, hy2 + 0.3, 10.0)
+        glVertex3f(wx + 14, hy2 + 0.3, 23.0)
+        glVertex3f(wx - 14, hy2 + 0.3, 23.0)
 
-    # Pitched Wooden Roof (with overhang)
+    # roof
     ov = 8.0
     glColor3f(*wood_roof)
     # Front roof slope
-    glVertex3f(hx1 - ov, hy2 + ov, wall_h); glVertex3f(hx2 + ov, hy2 + ov, wall_h)
-    glVertex3f(hx2 + ov, hy_mid, roof_peak); glVertex3f(hx1 - ov, hy_mid, roof_peak)
+    glVertex3f(hx1 - ov, hy2 + ov, wall_h) 
+    glVertex3f(hx2 + ov, hy2 + ov, wall_h)
+    glVertex3f(hx2 + ov, hy_mid, roof_peak)
+    glVertex3f(hx1 - ov, hy_mid, roof_peak)
     # Back roof slope
-    glColor3f(wood_roof[0] * 0.88, wood_roof[1] * 0.88, wood_roof[2] * 0.88)
-    glVertex3f(hx1 - ov, hy1 - ov, wall_h); glVertex3f(hx2 + ov, hy1 - ov, wall_h)
-    glVertex3f(hx2 + ov, hy_mid, roof_peak); glVertex3f(hx1 - ov, hy_mid, roof_peak)
-    # Left & Right triangular gable ends (repeated apex vertex)
+    glVertex3f(hx1 - ov, hy1 - ov, wall_h) 
+    glVertex3f(hx2 + ov, hy1 - ov, wall_h)
+    glVertex3f(hx2 + ov, hy_mid, roof_peak)
+    glVertex3f(hx1 - ov, hy_mid, roof_peak)
+    # roof gaps
     glColor3f(*wall_color)
-    glVertex3f(hx1, hy1, wall_h); glVertex3f(hx1, hy2, wall_h)
-    glVertex3f(hx1, hy_mid, roof_peak); glVertex3f(hx1, hy_mid, roof_peak)
-    glVertex3f(hx2, hy1, wall_h); glVertex3f(hx2, hy2, wall_h)
-    glVertex3f(hx2, hy_mid, roof_peak); glVertex3f(hx2, hy_mid, roof_peak)
+    glVertex3f(hx1, hy1, wall_h)
+    glVertex3f(hx1, hy2, wall_h)
+    glVertex3f(hx1, hy_mid, roof_peak) 
+    glVertex3f(hx1, hy_mid, roof_peak)
+
+    glVertex3f(hx2, hy1, wall_h)
+    glVertex3f(hx2, hy2, wall_h)
+    glVertex3f(hx2, hy_mid, roof_peak)
+    glVertex3f(hx2, hy_mid, roof_peak)
     glEnd()
 
-    # Wooden Roof Planks / Ridge Lines
-    glLineWidth(2)
-    glBegin(GL_LINES)
-    glColor3f(60/255, 60/255, 60/255)
-    glVertex3f(hx1 - ov, hy_mid, roof_peak + 0.2)
-    glVertex3f(hx2 + ov, hy_mid, roof_peak + 0.2)
-    for plank_x in range(int(hx1), int(hx2) + 1, 20):
-        glVertex3f(plank_x, hy2 + ov, wall_h + 0.2)
-        glVertex3f(plank_x, hy_mid, roof_peak + 0.2)
-        glVertex3f(plank_x, hy1 - ov, wall_h + 0.2)
-        glVertex3f(plank_x, hy_mid, roof_peak + 0.2)
-    glEnd()
-
-    # ==========================================================
-    # 3. ATTACHED GARAGE (Left Side: x in [-175, -75], y in [-15, 55])
-    # ==========================================================
+    # garage
     gx1, gx2 = -175.0, -75.0
     gy1, gy2 = -15.0, 55.0
     gh = 26.0
@@ -770,74 +647,76 @@ def draw_living_house(x, y, wall_color=(0.96, 0.96, 0.96), wood_roof=(34/255, 41
     glBegin(GL_QUADS)
     glColor3f(wall_color[0] * 0.95, wall_color[1] * 0.95, wall_color[2] * 0.95)
     # Front, Back, Left walls
-    glVertex3f(gx1, gy2, 0.2); glVertex3f(gx2, gy2, 0.2); glVertex3f(gx2, gy2, gh); glVertex3f(gx1, gy2, gh)
-    glVertex3f(gx1, gy1, 0.2); glVertex3f(gx2, gy1, 0.2); glVertex3f(gx2, gy1, gh); glVertex3f(gx1, gy1, gh)
-    glVertex3f(gx1, gy1, 0.2); glVertex3f(gx1, gy2, 0.2); glVertex3f(gx1, gy2, gh); glVertex3f(gx1, gy1, gh)
+    glVertex3f(gx1, gy2, 0.2); 
+    glVertex3f(gx2, gy2, 0.2); 
+    glVertex3f(gx2, gy2, gh); 
+    glVertex3f(gx1, gy2, gh)
 
-    # Garage Shutter Door facing Driveway (+Y)
+    glVertex3f(gx1, gy1, 0.2); 
+    glVertex3f(gx2, gy1, 0.2); 
+    glVertex3f(gx2, gy1, gh); 
+    glVertex3f(gx1, gy1, gh)
+
+    glVertex3f(gx1, gy1, 0.2); 
+    glVertex3f(gx1, gy2, 0.2); 
+    glVertex3f(gx1, gy2, gh); 
+    glVertex3f(gx1, gy1, gh)
+
+    # Garage door
     glColor3f(0.78, 0.78, 0.80)
-    glVertex3f(gx1 + 10, gy2 + 0.3, 0.2); glVertex3f(gx2 - 10, gy2 + 0.3, 0.2)
-    glVertex3f(gx2 - 10, gy2 + 0.3, 21.0); glVertex3f(gx1 + 10, gy2 + 0.3, 21.0)
+    glVertex3f(gx1 + 10, gy2 + 0.3, 0.2) 
+    glVertex3f(gx2 - 10, gy2 + 0.3, 0.2)
+    glVertex3f(gx2 - 10, gy2 + 0.3, 21.0)
+    glVertex3f(gx1 + 10, gy2 + 0.3, 21.0)
 
-    # Garage Wooden Roof
+    # Garage roof
     glColor3f(*wood_roof)
-    glVertex3f(gx1 - 5, gy2 + 5, gh); glVertex3f(gx2, gy2 + 5, gh)
-    glVertex3f(gx2, gy_mid, g_peak);   glVertex3f(gx1 - 5, gy_mid, g_peak)
-    glVertex3f(gx1 - 5, gy1 - 5, gh); glVertex3f(gx2, gy1 - 5, gh)
-    glVertex3f(gx2, gy_mid, g_peak);   glVertex3f(gx1 - 5, gy_mid, g_peak)
-    # Left Gable
+    glVertex3f(gx1 - 5, gy2 + 5, gh)
+    glVertex3f(gx2, gy2 + 5, gh)
+    glVertex3f(gx2, gy_mid, g_peak)   
+    glVertex3f(gx1 - 5, gy_mid, g_peak)
+    glVertex3f(gx1 - 5, gy1 - 5, gh) 
+    glVertex3f(gx2, gy1 - 5, gh)
+    glVertex3f(gx2, gy_mid, g_peak)   
+    glVertex3f(gx1 - 5, gy_mid, g_peak)
+    # roof gap
     glColor3f(*wall_color)
-    glVertex3f(gx1, gy1, gh); glVertex3f(gx1, gy2, gh)
-    glVertex3f(gx1, gy_mid, g_peak); glVertex3f(gx1, gy_mid, g_peak)
+    glVertex3f(gx1, gy1, gh)
+    glVertex3f(gx1, gy2, gh)
+    glVertex3f(gx1, gy_mid, g_peak)
+    glVertex3f(gx1, gy_mid, g_peak)
     glEnd()
 
-    # Horizontal ribs on Garage Door
-    glBegin(GL_LINES)
-    glColor3f(0.45, 0.45, 0.48)
-    for rz in (5.0, 10.0, 15.0, 19.0):
-        glVertex3f(gx1 + 10, gy2 + 0.5, rz)
-        glVertex3f(gx2 - 10, gy2 + 0.5, rz)
-    glEnd()
-
-    # ==========================================================
-    # 4. SWIMMING POOL (Back-Right Yard: x in [75, 195], y in [-165, -65])
-    # ==========================================================
     px1, px2 = 75.0, 195.0
     py1, py2 = -165.0, -65.0
 
     glBegin(GL_QUADS)
-    # Stone Pool Deck Border (z = 0.22)
+    # pool area
     glColor3f(0.84, 0.81, 0.75)
-    glVertex3f(px1 - 12, py1 - 12, 0.22); glVertex3f(px2 + 12, py1 - 12, 0.22)
-    glVertex3f(px2 + 12, py2 + 12, 0.22); glVertex3f(px1 - 12, py2 + 12, 0.22)
+    glVertex3f(px1 - 12, py1 - 12, 0.22) 
+    glVertex3f(px2 + 12, py1 - 12, 0.22)
+    glVertex3f(px2 + 12, py2 + 12, 0.22)
+    glVertex3f(px1 - 12, py2 + 12, 0.22)
 
-    # Pool Inner Rim (z = 0.28)
-    glColor3f(0.12, 0.45, 0.65)
-    glVertex3f(px1, py1, 0.28); glVertex3f(px2, py1, 0.28)
-    glVertex3f(px2, py2, 0.28); glVertex3f(px1, py2, 0.28)
-
-    # Clear Turquoise Pool Water (z = 0.35)
+    # water
     glColor3f(0.15, 0.80, 0.92)
-    glVertex3f(px1 + 4, py1 + 4, 0.35); glVertex3f(px2 - 4, py1 + 4, 0.35)
-    glVertex3f(px2 - 4, py2 - 4, 0.35); glVertex3f(px1 + 4, py2 - 4, 0.35)
+    glVertex3f(px1 + 4, py1 + 4, 0.35)
+    glVertex3f(px2 - 4, py1 + 4, 0.35)
+    glVertex3f(px2 - 4, py2 - 4, 0.35) 
+    glVertex3f(px1 + 4, py2 - 4, 0.35)
 
-    # White Diving Board on Right Edge
-    glColor3f(0.95, 0.95, 0.95)
-    glVertex3f(px2 - 14, -120, 1.5); glVertex3f(px2 + 8, -120, 1.5)
-    glVertex3f(px2 + 8, -110, 1.5);  glVertex3f(px2 - 14, -110, 1.5)
     glEnd()
 
-    # ==========================================================
-    # 5. LANDSCAPED GARDEN (Front-Right Yard: x in [75, 195], y in [30, 165])
-    # ==========================================================
     glBegin(GL_QUADS)
-    # Dark Mulch Soil Flowerbed (z = 0.20)
+    # soil
     glColor3f(0.32, 0.20, 0.11)
-    glVertex3f(80, 35, 0.20);  glVertex3f(190, 35, 0.20)
-    glVertex3f(190, 160, 0.20); glVertex3f(80, 160, 0.20)
+    glVertex3f(80, 35, 0.20);  
+    glVertex3f(190, 35, 0.20)
+    glVertex3f(190, 160, 0.20); 
+    glVertex3f(80, 160, 0.20)
     glEnd()
 
-    # Colorful Garden Flowers (GL_POINTS)
+    # Colorful Garden Flowers 
     glPointSize(6)
     glBegin(GL_POINTS)
     flower_colors = [(0.95, 0.20, 0.25), (0.98, 0.85, 0.15), (0.85, 0.30, 0.85), (1.0, 0.55, 0.15)]
@@ -849,7 +728,7 @@ def draw_living_house(x, y, wall_color=(0.96, 0.96, 0.96), wood_roof=(34/255, 41
             idx += 1
     glEnd()
 
-    # Two Decorative Garden Trees & Front Hedges
+    # trees
     for tx, ty in [(115, 65), (165, 130)]:
         glPushMatrix()
         glTranslatef(tx, ty, 0.2)
@@ -860,22 +739,10 @@ def draw_living_house(x, y, wall_color=(0.96, 0.96, 0.96), wood_roof=(34/255, 41
         gluSphere(quad, 16.0, 10, 10)
         glPopMatrix()
 
-    # Green Shrubs along front porch
-    glColor3f(0.16, 0.45, 0.16)
-    for bx in (-60, -32, 32, 60):
-        glPushMatrix()
-        glTranslatef(bx, hy2 + 6, 4.5)
-        gluSphere(quad, 5.5, 8, 8)
-        glPopMatrix()
-
     glPopMatrix()
 
 
 def draw_grove_bungalow(x, y, angle, wall_rgb, roof_rgb):
-    """
-    Compact San Andreas-style Grove Street bungalow (~85 x 62, wall height 24).
-    Smaller than the 450 x 400 living house lots so 5 fit cleanly around the cul-de-sac.
-    """
     hw, hd = 42.0, 31.0
     wall_h = 24.0
     roof_peak = 36.0
@@ -1001,19 +868,17 @@ def draw_grove_street(x_east, y_top, x_west, y_bot):
         y_dash += 35
     glEnd()
 
-    # 6. Five Iconic Grove Street Houses Around the Cul-de-Sac Circle
-    # House 1: CJ's House (East side, facing West toward circle)
     draw_grove_bungalow(cx + 162, cy - 15,  90, (0.86, 0.78, 0.62), (0.42, 0.22, 0.12))
-    # House 2: Sweet's House (North-East side, facing South-West)
+    
     draw_grove_bungalow(cx + 115, cy - 128, 35, (0.78, 0.82, 0.84), (0.35, 0.20, 0.12))
-    # House 3: Top Center Cul-de-Sac House (North side, facing South)
+    
     draw_grove_bungalow(cx - 5,   cy - 155,  0, (0.88, 0.84, 0.74), (0.48, 0.25, 0.14))
-    # House 4: Ryder's House (North-West side, facing South-East)
+    
     draw_grove_bungalow(cx - 122, cy - 118, -40, (0.76, 0.72, 0.64), (0.36, 0.19, 0.10))
-    # House 5: West Corner House (West side, facing East toward circle)
+    
     draw_grove_bungalow(cx - 162, cy + 5,  -90, (0.82, 0.86, 0.78), (0.40, 0.22, 0.12))
 
-    # Grove Street Palm/Neighborhood Trees in yards
+    # trees
     for tx, ty in [(cx + 175, cy + 85), (cx - 175, cy + 95), (cx + 185, cy - 110), (cx - 180, cy - 135)]:
         glPushMatrix()
         glTranslatef(tx, ty, 50.2)
@@ -1026,75 +891,47 @@ def draw_grove_street(x_east, y_top, x_west, y_bot):
 
 
 def draw_green_park(x_east, y_top, x_west, y_bot):
-    """
-    Draws a public Green Park inside [x_east .. x_west, y_top .. y_bot] (475 x 425),
-    matching the exact size of Grove Street right next to it.
-    """
     quad = gluNewQuadric()
     cx = (x_east + x_west) / 2.0
     cy = (y_top + y_bot) / 2.0
 
     glBegin(GL_QUADS)
-    # 1. Lush Park Grass Field (z = 50.12)
-    glColor3f(0.18, 0.54, 0.20)
-    glVertex3f(x_east, y_top, 50.12); glVertex3f(x_west, y_top, 50.12)
-    glVertex3f(x_west, y_bot, 50.12); glVertex3f(x_east, y_bot, 50.12)
 
-    # Inner Mowed Grass Lawn (z = 50.14)
+    # grass
     glColor3f(0.24, 0.62, 0.24)
     glVertex3f(x_east - 25, y_top + 25, 50.14); glVertex3f(x_west + 25, y_top + 25, 50.14)
     glVertex3f(x_west + 25, y_bot - 25, 50.14); glVertex3f(x_east - 25, y_bot - 25, 50.14)
 
-    # 2. Park Stone Walking Paths (North-South & East-West Crosswalks, z = 50.18)
+    # paths
     glColor3f(0.76, 0.74, 0.68)
-    # North-South path connecting top walkway to bottom horizontal road
+    
     glVertex3f(cx + 14, y_top, 50.18); glVertex3f(cx - 14, y_top, 50.18)
     glVertex3f(cx - 14, y_bot, 50.18); glVertex3f(cx + 14, y_bot, 50.18)
-    # East-West path
+    
     glVertex3f(x_east, cy - 14, 50.18); glVertex3f(x_west, cy - 14, 50.18)
     glVertex3f(x_west, cy + 14, 50.18); glVertex3f(x_east, cy + 14, 50.18)
 
-    # 3. Central Circular Plaza & Fountain Base (z = 50.20)
+    # circle
     steps = 20
     for i in range(steps):
         a1 = 2.0 * math.pi * i / steps
         a2 = 2.0 * math.pi * (i + 1) / steps
-        # Stone Plaza (radius 55)
+
         glColor3f(0.80, 0.78, 0.72)
         glVertex3f(cx, cy, 50.20)
         glVertex3f(cx + 55 * math.cos(a1), cy + 55 * math.sin(a1), 50.20)
         glVertex3f(cx + 55 * math.cos(a2), cy + 55 * math.sin(a2), 50.20)
         glVertex3f(cx, cy, 50.20)
-        # Blue Fountain Water Basin (radius 26, z = 50.24)
+        # fountain
         glColor3f(0.18, 0.78, 0.94)
         glVertex3f(cx, cy, 50.24)
         glVertex3f(cx + 26 * math.cos(a1), cy + 26 * math.sin(a1), 50.24)
         glVertex3f(cx + 26 * math.cos(a2), cy + 26 * math.sin(a2), 50.24)
         glVertex3f(cx, cy, 50.24)
-
-    # 4. Wooden Park Benches around the Central Plaza (z = 52.0)
-    glColor3f(0.45, 0.25, 0.10)
-    for bx, by, bw, bd in [
-        (cx + 38, cy - 38, 18, 6),
-        (cx - 38, cy - 38, 18, 6),
-        (cx + 38, cy + 38, 18, 6),
-        (cx - 38, cy + 38, 18, 6),
-    ]:
-        glVertex3f(bx - bw/2, by - bd/2, 52.5); glVertex3f(bx + bw/2, by - bd/2, 52.5)
-        glVertex3f(bx + bw/2, by + bd/2, 52.5); glVertex3f(bx - bw/2, by + bd/2, 52.5)
+    
     glEnd()
 
-    # Central Fountain Tiered Pillar
-    glPushMatrix()
-    glTranslatef(cx, cy, 50.24)
-    glColor3f(0.86, 0.85, 0.82)
-    gluCylinder(quad, 6.0, 4.5, 16.0, 10, 2)
-    glTranslatef(0, 0, 16.0)
-    glColor3f(0.45, 0.88, 0.98)
-    gluSphere(quad, 7.5, 10, 10)
-    glPopMatrix()
-
-    # 5. Park Trees in the 4 Grass Quadrants
+    # trees
     tree_spots = [
         (x_east - 65,  y_top + 65),  (x_east - 155, y_top + 115),
         (x_west + 65,  y_top + 65),  (x_west + 155, y_top + 115),
@@ -1116,7 +953,7 @@ def draw_cop_car(x, y):
     glPushMatrix()
     glTranslatef(x, y, 50.2)
 
-    # Lower body (black)
+    # Lower body
     glPushMatrix()
     glTranslatef(0, 0, 3)
     glScalef(28, 13, 4)
@@ -1124,7 +961,7 @@ def draw_cop_car(x, y):
     glutSolidCube(1)
     glPopMatrix()
 
-    # Upper cabin (white)
+    # Upper cabin 
     glPushMatrix()
     glTranslatef(0, 0, 7)
     glScalef(14, 11, 4)
@@ -1132,7 +969,7 @@ def draw_cop_car(x, y):
     glutSolidCube(1)
     glPopMatrix()
 
-    # Red & blue siren lights
+    # siren
     glPushMatrix()
     glTranslatef(0, -2.5, 9.5)
     glColor3f(1, 0, 0)
@@ -1149,10 +986,10 @@ def draw_tree(x, y):
     quad = gluNewQuadric()
     glPushMatrix()
     glTranslatef(x, y, 50.15)
-    # Brown trunk
+    
     glColor3f(0.4, 0.25, 0.1)
     gluCylinder(quad, 4, 3, 28, 8, 1)
-    # Green canopy
+    
     glTranslatef(0, 0, 30)
     glColor3f(0.15, 0.5, 0.18)
     gluSphere(quad, 16, 8, 8)
@@ -1161,7 +998,7 @@ def draw_tree(x, y):
 
 def draw_police_station(x_east, y_top, x_west, y_bot):
     z = 50.1
-    lot_east = x_east - 300.0   # Left 300 = building + yard, Right 150 = parking lot
+    lot_east = x_east - 300.0   
     bx1, bx2 = x_east - 15, lot_east + 15
     by1, by2 = y_top + 60, y_top + 280
     bx_split = bx1 - 100
@@ -1169,17 +1006,17 @@ def draw_police_station(x_east, y_top, x_west, y_bot):
 
     # 1. Ground: Front concrete plaza, backyard green grass, and side asphalt parking lot
     glBegin(GL_QUADS)
-    # Concrete plaza under & in front of building (y_top .. by2)
+    # Concrete plaza under & in front of building 
     glColor3f(0.65, 0.65, 0.65)
     glVertex3f(x_east, y_top, z + 0.05); glVertex3f(lot_east, y_top, z + 0.05)
     glVertex3f(lot_east, by2, z + 0.05);   glVertex3f(x_east, by2, z + 0.05)
 
-    # Green grass lawn behind the building (by2 .. y_bot)
+    # Green grass lawn behind the building 
     glColor3f(0.22, 0.52, 0.20)
     glVertex3f(x_east, by2, z + 0.05);   glVertex3f(lot_east, by2, z + 0.05)
     glVertex3f(lot_east, y_bot, z + 0.05); glVertex3f(x_east, y_bot, z + 0.05)
 
-    # Asphalt parking lot on the right side
+    # parking lot on the right side
     glColor3f(0.2, 0.2, 0.22)
     glVertex3f(lot_east, y_top, z + 0.05); glVertex3f(x_west, y_top, z + 0.05)
     glVertex3f(x_west, y_bot, z + 0.05);   glVertex3f(lot_east, y_bot, z + 0.05)
@@ -1194,9 +1031,9 @@ def draw_police_station(x_east, y_top, x_west, y_bot):
     for i in range(3):
         draw_cop_car(x_west + 45, y_top + 90 + i * 90)
 
-    # 2. Two-Story Building (60 tall = 2 stories x 30)
+    # Two-Story Building (60 tall = 2 stories x 30)
     glBegin(GL_QUADS)
-    # Part 1: Solid wing (no windows)
+    # Solid wing 
     glColor3f(0.45, 0.48, 0.52)
     glVertex3f(bx1, by1, z);          glVertex3f(bx_split, by1, z)
     glVertex3f(bx_split, by1, z + h); glVertex3f(bx1, by1, z + h)
@@ -1207,7 +1044,7 @@ def draw_police_station(x_east, y_top, x_west, y_bot):
     glVertex3f(bx1, by1, z);          glVertex3f(bx1, by2, z)
     glVertex3f(bx1, by2, z + h);      glVertex3f(bx1, by1, z + h)
 
-    # Part 2: Main wing (with windows)
+    # Main wing 
     glColor3f(0.75, 0.78, 0.82)
     glVertex3f(bx_split, by1, z);     glVertex3f(bx2, by1, z)
     glVertex3f(bx2, by1, z + h);      glVertex3f(bx_split, by1, z + h)
@@ -1223,7 +1060,7 @@ def draw_police_station(x_east, y_top, x_west, y_bot):
     glVertex3f(bx1, by1, z + h); glVertex3f(bx2, by1, z + h)
     glVertex3f(bx2, by2, z + h); glVertex3f(bx1, by2, z + h)
 
-    # Entrance Door (center of Part 2, 1st floor)
+    # Entrance Door 
     cx = (bx_split + bx2) / 2.0
     glColor3f(0.25, 0.15, 0.08)
     glVertex3f(cx + 15, by1 - 0.3, z);      glVertex3f(cx - 15, by1 - 0.3, z)
@@ -1251,7 +1088,7 @@ def draw_ambulance(x, y, angle=0.0):
     glTranslatef(x, y, 50.2)
     glRotatef(angle, 0, 0, 1)
 
-    # 1. Four Tires
+    # Four Tires
     glColor3f(0.1, 0.1, 0.1)
     for wx, wy in [(9.5, -6.5), (9.5, 6.5), (-9.5, -6.5), (-9.5, 6.5)]:
         glPushMatrix()
@@ -1259,7 +1096,7 @@ def draw_ambulance(x, y, angle=0.0):
         gluSphere(quad, 2.5, 8, 8)
         glPopMatrix()
 
-    # 2. Main Ambulance Body (White)
+    # Main Ambulance Body
     glPushMatrix()
     glTranslatef(-3.5, 0, 7.0)
     glScalef(22, 14, 8)
@@ -1267,7 +1104,7 @@ def draw_ambulance(x, y, angle=0.0):
     glutSolidCube(1)
     glPopMatrix()
 
-    # 3. Lower Front Hood (+X side)
+    # Lower Front Hood 
     glPushMatrix()
     glTranslatef(11.0, 0, 5.2)
     glScalef(8, 13.5, 4.4)
@@ -1275,7 +1112,7 @@ def draw_ambulance(x, y, angle=0.0):
     glutSolidCube(1)
     glPopMatrix()
 
-    # 4. Roof Siren (Red)
+    # Roof Siren
     glPushMatrix()
     glTranslatef(4.0, 0, 11.8)
     glScalef(2.0, 5.0, 1.6)
@@ -1291,16 +1128,12 @@ def draw_hospital(x_east, y_top, x_west, y_bot):
     story_h = 30.0
     h = 150.0   # 5 stories x 30 units = 150 tall
 
-    # Split X across the 450-unit green square:
-    # Left 85 = side trees, Middle 240 = hospital + drop-off, Right 125 = ambulance parking
+
     bx1 = x_east - 85.0
     bx2 = bx1 - 240.0
-    by1 = y_top + 115.0     # Leaves 115 units in front for the drop-off roadway & canopy
-    by2 = by1 + 210.0       # Leaves 160 units behind for backyard grass & trees
+    by1 = y_top + 115.0     
+    by2 = by1 + 210.0       
 
-    # ==========================================================
-    # 1. GROUND: GREEN LAWN, AMBULANCE PARKING & DROP-OFF ROADWAY
-    # ==========================================================
     glBegin(GL_QUADS)
     # Green grass base across the lot (covers left side + backyard)
     glColor3f(0.22, 0.52, 0.20)
@@ -1335,9 +1168,7 @@ def draw_hospital(x_east, y_top, x_west, y_bot):
     for tx in (bx1 - 45, bx1 - 120, bx1 - 195):
         draw_tree(tx, by2 + 80)
 
-    # ==========================================================
-    # 2. FIVE-STORY BRICK HOSPITAL BUILDING (Height = 150)
-    # ==========================================================
+
     glBegin(GL_QUADS)
     # Four Brick-Colored Walls
     glColor3f(0.68, 0.25, 0.20)
@@ -1393,9 +1224,7 @@ def draw_hospital(x_east, y_top, x_west, y_bot):
     glVertex3f(cx + 9, by1 - 0.6, z + 132); glVertex3f(cx - 9, by1 - 0.6, z + 132)
     glVertex3f(cx - 9, by1 - 0.6, z + 138); glVertex3f(cx + 9, by1 - 0.6, z + 138)
 
-    # ==========================================================
-    # 3. DROP-OFF CANOPY ROOF & TWO SUPPORT PILLARS
-    # ==========================================================
+
     canopy_h = 25.0
     # Canopy Roof over the drop-off lane (y from by1 - 52 to by1)
     glColor3f(0.92, 0.88, 0.78)
@@ -1432,10 +1261,6 @@ def draw_tall_tree(x, y):
 
 
 def draw_box_quads(x1, y1, z1, x2, y2, z2, wall_rgb, top_rgb):
-    """
-    Helper using strictly glVertex3f (GL_QUADS) to draw a 3D box
-    with a distinct top face color (used for building wings & fountain water tiers).
-    """
     glBegin(GL_QUADS)
     glColor3f(*wall_rgb)
     # Front & Back (-Y / +Y)
@@ -1466,9 +1291,6 @@ def draw_school(x_east, y_top, x_west, y_bot):
     cx2 = ux2 + wing_w
     cy_back = uy2 - wing_w
 
-    # ==========================================================
-    # 1. BASE GRASS & SQUARED U-SHAPED WALKWAY
-    # ==========================================================
     glBegin(GL_QUADS)
     # Full green grass base covering the whole yellow lot
     glColor3f(0.22, 0.52, 0.20)
@@ -1487,9 +1309,7 @@ def draw_school(x_east, y_top, x_west, y_bot):
     glVertex3f(cx1, cy_back - w_th, z + 0.07); glVertex3f(cx2, cy_back - w_th, z + 0.07)
     glVertex3f(cx2, cy_back, z + 0.07);        glVertex3f(cx1, cy_back, z + 0.07)
 
-    # ==========================================================
-    # 2. INSIDE THE U: FRONT PARKING LOT & FOUNTAIN GRASS GARDEN
-    # ==========================================================
+
     ix1, ix2 = cx1 - w_th, cx2 + w_th
     iy_split = uy1 + 125.0
 
@@ -1511,9 +1331,7 @@ def draw_school(x_east, y_top, x_west, y_bot):
     for tx in (ux1 - 80, ux1 - 240, ux1 - 440, ux2 + 80):
         draw_tall_tree(tx, uy2 + 42)    
 
-    # ==========================================================
-    # 3. SQUARED U-SHAPED SCHOOL BUILDING (Reddish Tone + Flat Roof)
-    # ==========================================================
+
     wall_col = (0.76, 0.34, 0.26)   # Reddish terracotta/brick school walls
     roof_col = (0.34, 0.34, 0.36)   # Flat concrete roof
     cream_col = (0.95, 0.91, 0.80)  # Cream divider & vertical column trim
@@ -1525,13 +1343,10 @@ def draw_school(x_east, y_top, x_west, y_bot):
     # South (Back) Wing connecting both sides into a full U
     draw_box_quads(ux1, cy_back, z, ux2, uy2, z + h, wall_col, roof_col)
 
-    # ==========================================================
-    # 3B. CREAM HORIZONTAL LEVEL DIVIDER & VERTICAL RECTANGLE COLUMNS
-    # ==========================================================
     glBegin(GL_QUADS)
     glColor3f(*cream_col)
 
-    # --- Horizontal Cream Rectangle Level Divider (z = 50.1 + 30) ---
+    # Horizontal Cream Rectangle Level Divider (z = 50.1 + 30) 
     lz1, lz2 = z + 28.5, z + 31.5
     off = 0.35
 
@@ -1562,7 +1377,7 @@ def draw_school(x_east, y_top, x_west, y_bot):
     glVertex3f(ux1 + off, uy2 + off, lz1); glVertex3f(ux2 - off, uy2 + off, lz1)
     glVertex3f(ux2 - off, uy2 + off, lz2); glVertex3f(ux1 + off, uy2 + off, lz2)
 
-    # --- Vertical Cream Rectangles (Pilasters / Columns from z to z + h) ---
+    # Vertical Cream Rectangles (Pilasters / Columns from z to z + h) 
     # 1. Along the Back Inner Wall (facing the courtyard & fountain)
     for vx in range(int(cx2 + 35), int(cx1 - 20), 65):
         glVertex3f(vx + 2.5, cy_back - 0.4, z);     glVertex3f(vx - 2.5, cy_back - 0.4, z)
@@ -1603,9 +1418,6 @@ def draw_school(x_east, y_top, x_west, y_bot):
     glVertex3f(door_cx - 18, cy_back - 0.5, z + 21); glVertex3f(door_cx + 18, cy_back - 0.5, z + 21)
     glEnd()
 
-    # ==========================================================
-    # 4. SQUARED 3-TIER FOUNTAIN (3 Stacked Cubes via glVertex3f)
-    # ==========================================================
     fcx = (ix1 + ix2) / 2.0
     fcy = (iy_split + (cy_back - w_th)) / 2.0
     stone = (0.82, 0.80, 0.76)
@@ -1627,11 +1439,6 @@ def draw_school(x_east, y_top, x_west, y_bot):
         glTranslatef(bx, by, z + 4.5)
         gluSphere(quad, 6.5, 8, 8)
         glPopMatrix()
-
-    # ==========================================================
-    # 5. TALLER TREES IN THE REMAINING SPACE (Sides & Back)
-    # ==========================================================
-
 
 def draw_dummy_car(x, y, body_rgb=(0.25, 0.45, 0.75)):
     glPushMatrix()
@@ -1657,13 +1464,6 @@ def draw_dummy_car(x, y, body_rgb=(0.25, 0.45, 0.75)):
 
 
 def draw_motel_building(x1, y1, x2, y2, z=50.1):
-    """
-    Draws one 2-story vertical motel building:
-    - x1 > x2 (East to West), y1 < y2 (North to South)
-    - Ground floor: rgb(212, 173, 172)
-    - Upper floor:  paste colored (0.76, 0.88, 0.78)
-    - Cream-white floor divider & roof slabs extend 8 units past all walls
-    """
     story_h = 30.0
     total_h = 60.0
     pad = 8.0   # Overhang amount for divider & roof
@@ -1779,12 +1579,6 @@ def draw_motel(x_east, y_top, x_west, y_bot):
     
 
 def draw_dummy_plane(x, y, angle=0.0, scale=1.6):
-    """
-    Larger parked airplane centered at (x, y) on z = 50.2:
-    - Body: gluCylinder + 2 gluSphere end caps
-    - Wings & Tail: GL_QUADS
-    - Turbo Engines: 2 gluCylinders under the wings
-    """
     quad = gluNewQuadric()
     glPushMatrix()
     glTranslatef(x, y, 50.2 + 16.0 * scale)
@@ -1832,9 +1626,6 @@ def draw_dummy_plane(x, y, angle=0.0, scale=1.6):
 
 
 def draw_helipad(cx, cy, z=50.15):
-    """
-    Simple helipad: concrete pad + dark circle + yellow 'H' using GL_QUADS.
-    """
     glBegin(GL_QUADS)
     # Concrete base square (140 x 140)
     glColor3f(0.60, 0.62, 0.64)
@@ -1861,9 +1652,6 @@ def draw_helipad(cx, cy, z=50.15):
 
 
 def draw_control_tower(cx, cy, z=50.15):
-    """
-    Simple airport control tower: cylinder shaft + glass observation deck + flat roof.
-    """
     quad = gluNewQuadric()
     glPushMatrix()
     glTranslatef(cx, cy, z)
@@ -1898,18 +1686,12 @@ def draw_airport(door_angle=0.0):
     iy_bot = bot_y - 550.0        # 1401
     cx = (ix_left + ix_right) / 2.0
 
-    # ==========================================================
-    # 1. PERIMETER ROAD AROUND THE ISLAND
-    # ==========================================================
     rw = 50.0
     draw_road(ix_right, iy_top, ix_left, iy_top + rw, True)
     draw_road(ix_right, iy_bot - rw, ix_left, iy_bot, True)
     draw_road(ix_left + rw, iy_top, ix_left, iy_bot, False)
     draw_road(ix_right, iy_top, ix_right - rw, iy_bot, False)
 
-    # ==========================================================
-    # 2. TWO 4-STORY GLASS TERMINALS WITH LEVEL SEPARATORS
-    # ==========================================================
     term_h = 120.0
     story_h = 30.0
     roof_pad = 12.0
@@ -1924,9 +1706,6 @@ def draw_airport(door_angle=0.0):
     t2_w, t2_e = cx + gate_half, ix_right - 160.0
 
     
-    # ==========================================================
-    # 3. TALLER RUNWAY WALLS & TWO-DIRECTIONAL ENTRANCE DOORS
-    # ==========================================================
     wx1 = ix_left + rw + 25.0
     wx2 = ix_right - rw - 25.0
     wy1 = ty2 + 15.0
@@ -1934,11 +1713,7 @@ def draw_airport(door_angle=0.0):
     wall_h = 48.0   # Increased from 28.0 to 48.0
     wall_col = (0.72, 0.72, 0.74)
 
-    
 
-    # ==========================================================
-    # 4. RECTANGULAR BORDER RUNWAY (3x Normal Road Width = 150)
-    # ==========================================================
     rw3 = 150.0
     rx1 = wx1 + 65.0
     rx2 = wx2 - 65.0
@@ -1950,17 +1725,11 @@ def draw_airport(door_angle=0.0):
     draw_road(rx1 + rw3, ry1, rx1, ry2, False)
     draw_road(rx2, ry1, rx2 - rw3, ry2, False)
 
-    # ==========================================================
-    # 5. TWO HELIPADS & CONTROL TOWER IN THE MIDDLE OF RUNWAY AREA
-    # ==========================================================
     mid_y = (ry1 + rw3 + ry2 - rw3) / 2.0
     draw_helipad(cx - 260.0, mid_y, z + 0.05)
     draw_helipad(cx + 260.0, mid_y, z + 0.05)
     draw_control_tower(cx, mid_y, z + 0.05)
 
-    # ==========================================================
-    # 6. LARGER DUMMY PLANES ON THE RUNWAY
-    # ==========================================================
     draw_dummy_plane(cx - 280.0, ry1 + rw3 / 2.0, angle=0.0, scale=1.6)
     draw_dummy_plane(cx + 280.0, ry2 - rw3 / 2.0, angle=180.0, scale=1.6)
 
@@ -1999,7 +1768,6 @@ def draw_airport(door_angle=0.0):
     
 
 def draw_circle_plane(cx, cy, z, radius, rgb, segments):
-    """Draws a flat circular plane (cap/roof) at height z using GL_QUADS."""
     glColor3f(*rgb)
     glBegin(GL_QUADS)
     for i in range(segments):
@@ -2020,14 +1788,8 @@ def draw_bush(x, y, z=50.15):
     glPopMatrix()
 
 def draw_skyscraper_200(cx, cy, z=50.1):
-    """
-    400-story round skyscraper centered at (cx, cy):
-    - Levels 1-200:   1 straight cylinder (radius 280, height 1000)
-    - Levels 201-400: 5 shrinking tiers of 40 stories each (shrink = 15/tier)
-    - Realistic blue-grey steel/glass color, no floor separators
-    """
     quad = gluNewQuadric()
-    floor_h = 5.0   # 400 x 5 = 2000 units total height (fits comfortably in camera view)
+    floor_h = 5.0   # 400 x 5 = 2000 units total height 
     bldg_col = (0.48, 0.56, 0.64)   # Realistic steel/glass skyscraper blue-grey
     roof_col = (0.24, 0.26, 0.28)   # Dark charcoal flat roof
 
@@ -2090,23 +1852,9 @@ def draw_bottom_left_island():
     road_y1 = y_island_top
     road_y2 = y_island_top + 360.0
 
-    # 0. Green Grass Base aligned with draw_land3's Y coordinates
-    # glBegin(GL_QUADS)
-    # glColor3f(0.22, 0.52, 0.20)
-    # glVertex3f(left_x - 900.0,  y_island_top, z + 0.02)
-    # glVertex3f(left_x - 2900.0, y_island_top, z + 0.02)
-    # glVertex3f(left_x - 2900.0, y_island_bot, z + 0.02)
-    # glVertex3f(left_x - 900.0,  y_island_bot, z + 0.02)
-    # glEnd()
 
     # 1. Aligned Bridge Entry Road (x: left_x-1900 to left_x-1950)
     draw_road(road_e, road_y1, road_w, road_y2, False)
-
-    # for ty in range(int(road_y1 + 55), int(road_y2 - 20), 90):
-    #     draw_tall_tree(road_e + 55.0, ty)
-    #     draw_tall_tree(road_w - 55.0, ty)
-    #     draw_bush(road_e + 32.0, ty + 40.0)
-    #     draw_bush(road_w - 32.0, ty + 40.0)
 
     # 2. Bigger Parking Lot (720 wide x 480 deep)
     px_east = road_e + 335.0
@@ -2142,16 +1890,6 @@ def draw_bottom_left_island():
     tower_cy = (py_top + py_bot) / 2.0
     draw_skyscraper_200(tower_cx, tower_cy, z)
 
-    # 4. Fill Remaining Empty Space with Tall Trees & Bushes
-    # for tx in range(int(px_west + 70), int(px_east - 40), 120):
-    #     draw_tall_tree(tx, py_bot + 75.0)
-    #     draw_bush(tx + 45.0, py_bot + 45.0)
-
-    # for ty in (py_top + 80.0, py_top + 220.0, py_top + 360.0):
-    #     draw_tall_tree(px_west - 85.0, ty)
-    #     draw_tall_tree(px_west - 210.0, ty)
-    #     draw_bush(px_west - 145.0, ty + 35.0)
-
 
 def draw_bridge(x_east, x_west, y_start, y_end, z_ground=50.1):
     
@@ -2165,9 +1903,7 @@ def draw_bridge(x_east, x_west, y_start, y_end, z_ground=50.1):
     bar_t = 4.0                       # Thickness of railing beams & thin pillars
     z_top = z_ground + rail_h
 
-    # ==========================================================
-    # 1. BRIDGE ROAD DECK (connecting the two islands)
-    # ==========================================================
+
     glBegin(GL_QUADS)
     glColor3f(*road_col)
     glVertex3f(x_east, y_start, z_ground + 0.12)
@@ -2185,10 +1921,7 @@ def draw_bridge(x_east, x_west, y_start, y_end, z_ground=50.1):
         glVertex3f(cx + 1.5, dy + 22, z_ground + 0.16)
     glEnd()
 
-    # ==========================================================
-    # 2. SIDE RAILINGS:  /|''''''|''''''|\  (GL_QUADS)
-    #    Built on both the East (x_east) and West (x_west) edges
-    # ==========================================================
+
     # 3 vertical pillar positions evenly dividing the flat top span
     y_p1 = y_start + ramp
     y_p3 = y_end - ramp
@@ -2215,9 +1948,6 @@ def draw_bridge(x_east, x_west, y_start, y_end, z_ground=50.1):
             glVertex3f(rx, py + bar_t/2, z_top);    glVertex3f(rx, py - bar_t/2, z_top)
     glEnd()
 
-    # ==========================================================
-    # 3. ONE CYLINDRICAL SUPPORT PILLAR UNDERNEATH (into water)
-    # ==========================================================
     quad = gluNewQuadric()
     glPushMatrix()
     glTranslatef(cx, (y_start + y_end) / 2.0, 0.0)   # Starts at water floor z = 0
@@ -2339,7 +2069,6 @@ def draw_jeeps():
         draw_jeep(*jeep, angle, t_car_color[i])
 
 def draw_jetski(x, y, angle=0.0, body_color=(0.95, 0.25, 0.20)):
-    """Draws a simple dummy jetski floating on the ocean (z = 1.0)."""
     quad = gluNewQuadric()
 
     glPushMatrix()
