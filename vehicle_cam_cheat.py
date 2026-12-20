@@ -28,6 +28,7 @@ VEHICLES = [
     {"type": "CAR", "x": 557.5,  "y": -1040.0, "z": 50.1, "rot": 180.0, "color": (0.85, 0.10, 0.10)},  # Grove Street (red)
     {"type": "CAR", "x": 900.0,  "y": 650.0,   "z": 50.1, "rot": 90.0,  "color": (0.15, 0.35, 0.85)},  # skyscraper parking (blue)
     {"type": "CAR", "x": -457.5, "y": -470.0,  "z": 50.1, "rot": 0.0,   "color": (0.95, 0.75, 0.10)},  # motel parking (holud)
+    {"type": "JETSKI", "x": 2225.0, "y": -1000.0, "z": 50.1, "rot": 90.0, "color": (0.95, 0.25, 0.20)}, # dock er pashe panite (lal)
 ]
  
 free_cam_pos = [0.0, 900.0, 250.0]   # Start slightly above Grove St
@@ -195,8 +196,6 @@ def find_near_car():
     px, py, _ = STATE["player_pos"]
     kacher_gari, min_dis = None, gari_to_cj_min
     for i, v in enumerate(VEHICLES):
-        if v["type"] != "CAR":
-            continue
         dur = math.hypot(v["x"] - px, v["y"] - py)
         if dur <= min_dis:
             kacher_gari, min_dis = i, dur
@@ -205,26 +204,60 @@ def find_near_car():
 def enter_car(i):
     global cholonto_gari
     cholonto_gari = i
-    STATE["vehicle_mode"] = "CAR"      # CJ inviisble
-    STATE["cam_mode"] = "TPP"          # gari tff view
-    update_vehicles()                  # remove from obsticle
+    STATE["vehicle_mode"] = VEHICLES[i]["type"]     # "CAR" ba "JETSKI", CJ invisible
+    if VEHICLES[i]["type"] == "JETSKI":
+        STATE["cam_mode"] = "FPP"      # jetski: shudhu FPP
+    else:
+        STATE["cam_mode"] = "TPP"      # gari: TPP diye shuru
+    update_vehicles()                  # remove from obstacle
     print("Entered Gari", i)
 
-def handle_car_key(k):
-    # F enter car
+def exit_car():
+    global cholonto_gari
+    from player_combat import can_move_to   # circular import erate function er vitore
+    gari = VEHICLES[cholonto_gari]
+    rad = math.radians(gari["rot"])
+    fx, fy = math.sin(rad), -math.cos(rad)  # samner dik
+    sx, sy = -fy, fx                        # Sider dik
     
+    jayga = [(25 * sx, 25 * sy), (-25 * sx, -25 * sy), (-30 * fx, -30 * fy), (30 * fx, 30 * fy)]
+    for ox, oy in jayga:
+        nx, ny = gari["x"] + ox, gari["y"] + oy
+        if can_move_to(nx, ny):
+            STATE["player_pos"][0] = nx
+            STATE["player_pos"][1] = ny
+            STATE["player_pos"][2] = 50.1
+            STATE["vehicle_mode"] = "FOOT"      # cj showed up
+            STATE["cam_mode"] = "TPP"
+            cholonto_gari = None
+            print("Gari theke namlam")
+            return
+    print("Namar jayga nai")
+
+def handle_car_key(k):
+    # F
     if STATE["game_over"]:
         return False
-    
-    if k == b'f' and STATE["vehicle_mode"] == "FOOT":
-        i = find_near_car()
-        if i is not None:
-            enter_car(i)
+
+    if k == b'f':
+        if STATE["vehicle_mode"] in ("CAR", "JETSKI"):
+            exit_car()                       # gari jetski  exit 
+        elif STATE["vehicle_mode"] == "FOOT":
+            i = find_near_car()             # find the near car 
+            if i is not None:
+                enter_car(i)
         return True
-    
+
+    if STATE["vehicle_mode"] == "JETSKI":
+        return control_active_vehicle(k)    # jetski, no v, only wsd
+
     if STATE["vehicle_mode"] == "CAR":
+        if k == b'v':
+        
+            STATE["cam_mode"] = "FPP" if STATE["cam_mode"] == "TPP" else "TPP"
+            return True
         return control_active_vehicle(k)
-    
+
     return False
 #vehicle controls
 def control_active_vehicle(k):
@@ -253,35 +286,58 @@ def control_active_vehicle(k):
     else:
         return False            
 
-    if car_can_move(x, y, rot): 
+    if gari["type"] == "JETSKI":
+        if jetski_can_move(x, y, rot):      # shudhu panite cholbe
+            gari["x"], gari["y"], gari["rot"] = x, y, rot
+        return True
+
+    lege = not car_can_move(gari["x"], gari["y"], gari["rot"])
+    
+    if car_can_move(x, y, rot, traffic=not lege):
         gari["x"], gari["y"], gari["rot"] = x, y, rot
         
     return True
 
-def car_corners(x, y, rot): #wall collission 
+
+
+def car_corners(x, y, rot,lomba=15,chora=7.5): #wall collission 
     #four corner s
     rad = math.radians(rot)
     fx, fy = math.sin(rad), -math.cos(rad)   # (samne)
     sx, sy = -fy, fx                         # (pashe)
     dot  = [(x, y)]
     
-    for f in (-15, 15):          # pichon, samne
-        for s in (-7.5, 7.5):    # baam, daan
+    for f in (-lomba, lomba):    # pichon, samne
+        for s in (-chora, chora):    # baam, daan
             dot.append((x + f * fx + s * sx, y + f * fy + s * sy))
             
     return dot
 
-def car_can_move(x, y, rot): #collision
+def jetski_can_move(x, y, rot):
     
+    from world_map import is_water          # circular import erate function er vitore
+    for px, py in car_corners(x, y, rot, 11, 5):
+        if not is_water(px, py):
+            return False
+    return True
+
+def car_can_move(x, y, rot, traffic=True):
+
     from player_combat import can_move_to   # circular import erate function er vitore
+    jeep_list = STATE["traffic_cars"]
+    if not traffic:
+        STATE["traffic_cars"] = []          # check er somoy jeep gula ke lukai
+    thik_ache = True
     for px, py in car_corners(x, y, rot):
         if not can_move_to(px, py):
-            return False
-        
-    return True
+            thik_ache = False
+            break
+    STATE["traffic_cars"] = jeep_list       # jeep gula abar ferot
+    return thik_ache
  
 def update_vehicles():
-    run = STATE["vehicle_mode"] == "CAR" and cholonto_gari is not None
+    
+    run = STATE["vehicle_mode"] in ("CAR", "JETSKI") and cholonto_gari is not None
     
     STATE["cars"] = [(v["x"], v["y"], 16.0) for i, v in enumerate(VEHICLES)
                      if not (run and i == cholonto_gari)]
@@ -317,11 +373,29 @@ def get_camera_vectors():
         look_at = (0.0, 0.0, 50.1)          # straight down at the ground
         return cam_pos, look_at
 
-    if STATE["vehicle_mode"] == "CAR" and STATE["cam_mode"] == "TPP":
-        
+    if STATE["vehicle_mode"] == "JETSKI" and STATE["cam_mode"] in ("FPP", "TPP"):
+        # jetski: shudhu FPP, handle er samne theke soja samne
+        js = VEHICLES[cholonto_gari]
+        rad = math.radians(js["rot"])
+        fx, fy = math.sin(rad), -math.cos(rad)
+        cam_pos = (js["x"] + 8 * fx, js["y"] + 8 * fy, js["z"] + 19)
+        look_at = (js["x"] + 100 * fx, js["y"] + 100 * fy, js["z"] + 8)
+        return cam_pos, look_at
+    
+    if STATE["vehicle_mode"] == "CAR" and STATE["cam_mode"] == "FPP":
+        # gari er ekdom samne (bumper), gari dekha jabe na, clear view
         gari = VEHICLES[cholonto_gari]
         rad = math.radians(gari["rot"])
-        fx, fy = math.sin(rad), -math.cos(rad)      
+        fx, fy = math.sin(rad), -math.cos(rad)
+        cam_pos = (gari["x"] + 12 * fx, gari["y"] + 12 * fy, gari["z"] + 19)
+        look_at = (gari["x"] + 100 * fx, gari["y"] + 100 * fy, gari["z"] + 8)
+        return cam_pos, look_at
+
+    if STATE["vehicle_mode"] == "CAR" and STATE["cam_mode"] == "TPP":
+        # gari er pichone ar upore
+        gari = VEHICLES[cholonto_gari]
+        rad = math.radians(gari["rot"])
+        fx, fy = math.sin(rad), -math.cos(rad)
         cam_pos = (gari["x"] - 50 * fx, gari["y"] - 50 * fy, gari["z"] + 24)
         look_at = (gari["x"] + 30 * fx, gari["y"] + 30 * fy, gari["z"] + 8)
         return cam_pos, look_at
@@ -329,8 +403,8 @@ def get_camera_vectors():
     
     px, py, pz = STATE["player_pos"]
     rad = math.radians(STATE["player_rot"])
-    cam_pos = (px - 180 * math.sin(rad), py + 180 * math.cos(rad), pz + 110)
-    look_at = (px, py, pz + 40)
+    cam_pos = (px-180 * math.sin(rad), py + 180 * math.cos(rad), pz + 110)
+    look_at = (px,py,pz+40)
     return cam_pos, look_at
  
 
@@ -390,9 +464,36 @@ def draw_car(gari):
         draw_box(lx, 15.2, 6.5, 3, 0.6, 2, 0.9, 0.1, 0.1, 1)    # taillight 
     glPopMatrix()
 
+def draw_jetski(js):
+    r, g, b = js["color"]
+    glPushMatrix()
+    glTranslatef(js["x"], js["y"], js["z"])
+    glRotatef(js["rot"], 0, 0, 1)        #
+    draw_box(0, 0, 1.5, 10, 22, 3, 0.92, 0.92, 0.95, 1)    
+
+    # gol nak (samne): sphere ke chepta kore
+    glPushMatrix()
+    glTranslatef(0, -11, 2.0)
+    glScalef(1, 1.3, 0.45)
+    draw_sphere(0, 0, 0, 0.92, 0.92, 0.95, 5)
+    glPopMatrix()
+
+    draw_box(0, -2, 4.5, 7, 15, 3, r, g, b, 1)              # rongin upor body
+    draw_box(0, 4, 6.8, 4.5, 8, 1.8, 0.15, 0.15, 0.18, 1)   # kalo seat 
+
+    draw_cylinder(0, -5, 6, 0.2, 0.2, 0.22, 0.8, 0.6, 4)     # handle er khuti 
+    glPushMatrix()
+    glTranslatef(-3.5, -5, 10)
+    glRotatef(90, 0, 1, 0)               # cylindere x er dike
+    draw_cylinder(0, 0, 0, 0.2, 0.2, 0.22, 0.5, 0.5, 7)      # handlebar
+    glPopMatrix()
+    glPopMatrix()
+
 def draw_vehicles():
     draw_map_marker()
     for v in VEHICLES:
         if v["type"] == "CAR":
             draw_car(v)
+        elif v["type"] == "JETSKI":
+            draw_jetski(v)
  
