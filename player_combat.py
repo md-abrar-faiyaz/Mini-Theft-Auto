@@ -1112,4 +1112,6 @@ def restart_game():
     STATE["vehicle_mode"] = "FOOT"
     STATE["wanted_cops"] = 0
     STATE["bullets"].clear()
+    STATE["god_mode"] = False     # M3 for turning off cheats
+    STATE["cam_mode"] = "TPP"     # M3 back to the normal cam
     init_entities()
