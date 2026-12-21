@@ -1082,7 +1082,7 @@ def draw_player_and_bullets():
         else:
             draw_enemy(enemy["x"], enemy["y"], enemy["z"], enemy["rot"], enemy["flash"])
             draw_enemy_pointer(enemy["x"], enemy["y"], enemy["z"], enemy["state"])
-            draw_enemy_hp_dots(enemy["x"], enemy["y"], enemy["z"], enemy["hp"], enemy.get("max_hp", l1_enemy_hp))
+            draw_enemy_hp_dots(enemy["x"], enemy["y"], enemy["z"], enemy["hp"], enemy.get("max_hp"))
 
 def restart_game():
     """Full restart when caught by police: sends CJ back to Grove Street and resets everything."""

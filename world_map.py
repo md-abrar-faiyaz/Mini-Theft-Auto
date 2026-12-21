@@ -318,9 +318,19 @@ def draw_map():
     # M2/start
     draw_enemy_hideout()
     # M2/end
-    draw_airport(door_angle=0)
+    px, py, pz = STATE["player_pos"]
+    gate_middle = right_x + 1600
+    if gate_middle-70 < px < gate_middle+70:
+        if top_y+2260 > py > top_y+2135:
+            draw_airport(-90)
+        elif top_y+2260 < py < top_y+2320:
+            draw_airport(90)
+        else:
+            draw_airport(0)
+    else:
+        draw_airport(0)
 
-    draw_airport(door_angle=0)   
+    # draw_airport(door_angle=0)   
     jetski_colors = [
         (0.95, 0.25, 0.20),  
         (0.15, 0.65, 0.95),  
@@ -799,12 +809,6 @@ def draw_grove_bungalow(x, y, angle, wall_rgb, roof_rgb):
 
 
 def draw_grove_street(x_east, y_top, x_west, y_bot):
-    """
-    Draws Grove Street inside [x_east .. x_west, y_top .. y_bot] (475 x 425):
-    - Neighborhood lawn & sidewalks
-    - Straight entry street from the horizontal road (y_bot) into the cul-de-sac circle
-    - 5 iconic Grove Street houses arranged around the cul-de-sac
-    """
     quad = gluNewQuadric()
     cx = (x_east + x_west) / 2.0      # Center X of Grove St block
     cy = y_top + 190.0                # Center Y of cul-de-sac circle
@@ -1710,7 +1714,7 @@ def draw_airport(door_angle=0.0):
     wx2 = ix_right - rw - 25.0
     wy1 = ty2 + 15.0
     wy2 = iy_bot - rw - 25.0
-    wall_h = 48.0   # Increased from 28.0 to 48.0
+    wall_h = 48.0 
     wall_col = (0.72, 0.72, 0.74)
 
 
