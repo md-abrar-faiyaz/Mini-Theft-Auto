@@ -555,8 +555,10 @@ def get_mission_hud_text():
 
 # damage and game over logic
 def take_damage(amount=1):
+    
     if STATE["god_mode"] or STATE["game_over"]:
         return
+    
     STATE["hp"] = max(0, STATE["hp"] - amount)
     if STATE["hp"] <= 0:
         STATE["game_over"] = True

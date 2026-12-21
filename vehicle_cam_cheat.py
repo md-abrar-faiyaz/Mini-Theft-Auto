@@ -81,19 +81,22 @@ def handle_free_cam_input(key):
 god_msg_time = 0.0   # X hud text
 
 def handle_god_mode(k):
-    # X: toggle god mode (take_damage() in player_combat checks this flag)
+    # X god mode take_damage() in player_combat checks this flag
     global god_msg_time
+    
     if k == b'x':
         STATE["god_mode"] = not STATE["god_mode"]
         god_msg_time = time.time()
         print("God mode:", "ON" if STATE["god_mode"] else "OFF")
-        return True     # key was used
-    return False        # not our key
+        return True   
+                   #key was used
+    return False        #not our key
 
 def get_cheat_hud_text():
      #when godmode it will show when off, when off it turnes off
     if STATE["god_mode"]:
         return "GOD MODE: ON"
+    
     if time.time() - god_msg_time < 2.0:
         return "GOD MODE: OFF"
     return ""

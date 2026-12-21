@@ -137,6 +137,7 @@ def main():
     glutInitWindowSize(WIN_W, WIN_H)
     glutInitWindowPosition(0, 0)
     glutCreateWindow(b"Mini Theft Auto (MTA)")
+    
     # M2/start
     glEnable(GL_DEPTH_TEST)
     # M2/end
