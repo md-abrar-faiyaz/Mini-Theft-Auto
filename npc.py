@@ -40,13 +40,13 @@ cop_skin_colors = []
 civ_kills_count = 0
 cop_wave_spawn = 2   # Spawns 2, then 4, then 6... up to MAX_COPS = 30
 
-def _add_npc(x, y, rot):
+def add_npc(x, y, rot):
     STATE["civilians"].append({"x": x, "y": y, "z": GROUND_Z, "rot": rot, "hp": 1})
     npc_body_colors.append((random.random(), random.random(), random.random()))
     npc_leg_colors.append((random.random(), random.random(), random.random()))
     npc_skin_colors.append(random.choice(SKIN_TONES))
 
-def _add_cop(x, y, rot, chasing=False):
+def add_cop(x, y, rot, chasing=False):
     if len(STATE["cops"]) >= MAX_COPS:
         return
     STATE["cops"].append({
@@ -59,8 +59,7 @@ def _add_cop(x, y, rot, chasing=False):
     })
     cop_skin_colors.append(random.choice(COP_SKIN_TONES))
 
-def _cop_blocked(nx, ny):
-    """Simple obstacle check for cops against buildings, trees, props, pools, fountains, and cars."""
+def cop_blocked(nx, ny):
     obstacles = (
         STATE["buildings"] + STATE["pools"] + STATE["fountains"] +
         STATE["trees"] + STATE["props"] + STATE["cars"] + STATE["traffic_cars"]
@@ -94,8 +93,8 @@ def init_entities():
     # 1. Civilians on horizontal road walkways (16 NPCs)
     hx = left_x - 3750.0
     for _ in range(8):
-        _add_npc(hx, top_y + 995.0,  90.0)   # East (+X)
-        _add_npc(hx, top_y + 1055.0, 270.0)  # West (-X)
+        add_npc(hx, top_y + 995.0,  90.0)   # East (+X)
+        add_npc(hx, top_y + 1055.0, 270.0)  # West (-X)
         hx += 380.0
 
     # 2. Civilians on vertical road walkways (24 NPCs)
@@ -111,7 +110,7 @@ def init_entities():
         vy = vy_start
         for j in range(4):
             rot = 180.0 if (j % 2 == 0) else 0.0
-            _add_npc(vx, vy, rot)
+            add_npc(vx, vy, rot)
             vy += 120.0
 
     # 3. 10 Policemen on upper island walkways
@@ -128,7 +127,7 @@ def init_entities():
         (left_x - 3855.0, top_y + 1250.0, 0.0),
     ]
     for cx, cy, crot in cop_spots:
-        _add_cop(cx, cy, crot, chasing=False)
+        add_cop(cx, cy, crot, chasing=False)
 
 def trigger_crime(x, y):
     # Alert any cop within ALERT_RADIUS (30 units) of the crime / player
@@ -137,7 +136,7 @@ def trigger_crime(x, y):
         if dist <= ALERT_RADIUS:
             cop["chasing"] = True
 
-def _spawn_cops_near_player(count):
+def spawn_cops_near_player(count):
     px, py, _ = STATE["player_pos"]
     for _ in range(count):
         if len(STATE["cops"]) >= MAX_COPS:
@@ -146,16 +145,16 @@ def _spawn_cops_near_player(count):
         dist = 200
         sx = px + dist * math.cos(angle)
         sy = py + dist * math.sin(angle)
-        _add_cop(sx, sy, 0.0, chasing=True)
+        add_cop(sx, sy, 0.0, chasing=True)
 
 def on_npc_killed(npc_type):
     global civ_kills_count, cop_wave_spawn
     if npc_type == "civilian":
         civ_kills_count += 1
         if civ_kills_count % 3 == 0:
-            _spawn_cops_near_player(2)
+            spawn_cops_near_player(2)
     elif npc_type == "cop":
-        _spawn_cops_near_player(cop_wave_spawn)
+        spawn_cops_near_player(cop_wave_spawn)
         cop_wave_spawn += 2   # Arithmetic escalation: 2, 4, 6, 8...
 
 def update_entities():
@@ -207,12 +206,12 @@ def update_entities():
                 cop["rot"] = math.degrees(math.atan2(dx, -dy))
 
                 # Try diagonal move; if blocked, slide along X or Y axis
-                if not _cop_blocked(cx + vx, cy + vy):
+                if not cop_blocked(cx + vx, cy + vy):
                     cop["x"] += vx
                     cop["y"] += vy
-                elif not _cop_blocked(cx + vx, cy):
+                elif not cop_blocked(cx + vx, cy):
                     cop["x"] += vx
-                elif not _cop_blocked(cx, cy + vy):
+                elif not cop_blocked(cx, cy + vy):
                     cop["y"] += vy
         else:
             # Patrol along walkways just like civilians
